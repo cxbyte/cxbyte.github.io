@@ -1,0 +1,35 @@
+# cxbyte.com
+
+Personal site of Andrey Petrov, built with [Astro](https://astro.build) and deployed to GitHub Pages.
+
+## Run locally
+
+```sh
+npm install
+npm run dev      # http://localhost:4321
+npm run build    # static site in dist/
+```
+
+## Where things live
+
+| What | File |
+| --- | --- |
+| Name, description, links, menu | `src/data/site.ts` |
+| Experience, strengths, tools | `src/data/experience.ts` |
+| Projects | `src/data/projects.ts` |
+| Blog posts | `src/content/blog/*.md` |
+| Styles | `src/styles/global.css` |
+
+## Writing a post
+
+1. Copy `src/content/blog/_template.md` to `src/content/blog/<slug>.md`.
+2. Fill in the front matter and write the post in Markdown.
+3. Set `draft: false`. The post appears at `/blog/<slug>/` and in `/rss.xml`.
+
+To cross-post to Medium, use **Import a story** with the post URL: Medium sets the canonical link back to cxbyte.com.
+
+## Deploy
+
+Pull requests only build the site. Every push to `master` builds and deploys it with GitHub Actions (`.github/workflows/deploy.yml`).
+In the repository settings, **Pages → Build and deployment → Source** must be set to **GitHub Actions**.
+The custom domain comes from `public/CNAME`.

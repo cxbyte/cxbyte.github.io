@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { FEATURED, OPEN_SOURCE } from '../data/projects';
+---
+
+<Base title="Projects" description="Things Andrey Petrov is building: an MCP hub, a personal AI agent, business automation and more.">
+  <h1>Projects</h1>
+  <p class="muted">What I'm building now, and some older open source work.</p>
+
+  <h2>Now</h2>
+  <div class="grid">{FEATURED.map((p) => <ProjectCard project={p} />)}</div>
+
+  <h2>Open source</h2>
+  <div class="grid two">{OPEN_SOURCE.map((p) => <ProjectCard project={p} />)}</div>
+</Base>
+
+<style>
+  .grid { display: grid; gap: 1rem; }
+  .two { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+</style>

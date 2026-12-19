@@ -1,0 +1,13 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts } from '../../data/posts';
+
+const posts = await getPosts();
+---
+
+<Base title="Blog" description="Articles by Andrey Petrov on Go, MCP and AI agents.">
+  <h1>Blog</h1>
+  <p class="muted">Notes on Go, MCP and building AI agents that are safe to rely on. <a href="/rss.xml">RSS</a></p>
+  <PostList posts={posts} />
+</Base>
