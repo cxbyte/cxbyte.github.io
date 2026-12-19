@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 556" role="img" aria-label="Only I merge to main; everything before that runs on its own" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a8f98"/></marker>
+  </defs>
+  <rect width="760" height="556" rx="12" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#1c1c1e">Only I merge to main; everything before that runs on its own</text>
+  <text x="24" y="50" font-size="11.5" fill="#5f6368">Solid arrows carry a task, dashed ones carry the result back</text>
+
+  <rect x="24" y="168" width="712" height="244" rx="12" fill="#f7f7f5" stroke="#d4d4cf" stroke-dasharray="4 4"/>
+  <text x="40" y="400" font-size="11.5" font-weight="600" fill="#5f6368">MacBook · a LaunchAgent starts tmux, one window per project</text>
+
+  <g fill="#ffffff" stroke="#8a8f98" stroke-width="1.25">
+    <rect x="40" y="72" width="180" height="56" rx="8"/>
+    <rect x="290" y="72" width="180" height="56" rx="8"/>
+    <rect x="40" y="208" width="190" height="64" rx="8"/>
+    <rect x="530" y="208" width="190" height="64" rx="8"/>
+    <rect x="290" y="312" width="180" height="64" rx="8"/>
+    <rect x="290" y="440" width="180" height="56" rx="8"/>
+  </g>
+  <rect x="290" y="208" width="180" height="64" rx="8" fill="#fbe1ea" stroke="#d6336c" stroke-width="2"/>
+  <rect x="530" y="440" width="190" height="56" rx="8" fill="#fbe1ea" stroke="#d6336c" stroke-width="2"/>
+
+  <g text-anchor="middle">
+    <text x="130" y="96" font-weight="600" fill="#1c1c1e">Me</text>
+    <text x="130" y="113" font-size="11.5" fill="#5f6368">a chat on my phone</text>
+    <text x="380" y="96" font-weight="600" fill="#1c1c1e">Chat thread</text>
+    <text x="380" y="113" font-size="11.5" fill="#5f6368">one Claude per task</text>
+    <text x="135" y="236" font-weight="600" fill="#1c1c1e">projects.yaml</text>
+    <text x="135" y="253" font-size="11.5" fill="#5f6368">folders and working rules</text>
+    <text x="380" y="236" font-weight="600" fill="#1c1c1e">Claude Code session</text>
+    <text x="380" y="253" font-size="11.5" fill="#1c1c1e">remote-control, auto mode</text>
+    <text x="625" y="236" font-weight="600" fill="#1c1c1e">PreToolUse hook</text>
+    <text x="625" y="253" font-size="11.5" fill="#5f6368">asks before irreversible steps</text>
+    <text x="380" y="340" font-weight="600" fill="#1c1c1e">git worktree</text>
+    <text x="380" y="357" font-size="11.5" fill="#5f6368">branch task/&lt;slug&gt;, make test</text>
+    <text x="380" y="464" font-weight="600" fill="#1c1c1e">Pull request</text>
+    <text x="380" y="481" font-size="11.5" fill="#5f6368">Closes #N, CI build</text>
+    <text x="625" y="464" font-weight="600" fill="#1c1c1e">main</text>
+    <text x="625" y="481" font-size="11.5" fill="#1c1c1e">merged only by me</text>
+  </g>
+
+  <g fill="none" stroke="#8a8f98" stroke-width="1.25">
+    <path d="M220 92H288" marker-end="url(#a)"/>
+    <path d="M290 110H222" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <path d="M340 128V206" marker-end="url(#a)"/>
+    <path d="M420 208V130" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <path d="M230 240H288" stroke-dasharray="2 3" marker-end="url(#a)"/>
+    <path d="M470 240H528" marker-end="url(#a)"/>
+    <path d="M380 272V310" marker-end="url(#a)"/>
+    <path d="M380 376V438" marker-end="url(#a)"/>
+    <path d="M470 468H528" marker-end="url(#a)"/>
+  </g>
+  <g font-size="11.5" fill="#5f6368">
+    <text x="348" y="158">task</text>
+    <text x="428" y="158">result</text>
+    <text x="236" y="232">config</text>
+    <text x="388" y="296">--spawn=worktree</text>
+    <text x="388" y="428">push branch</text>
+    <text x="478" y="460" font-weight="600" fill="#d6336c">my yes</text>
+  </g>
+  <text x="24" y="532" font-size="11.5" fill="#5f6368">The hook reads command text: a guard against honest mistakes, not a security boundary</text>
+</svg>
