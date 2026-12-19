@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro';
+import { EXPERIENCE, STRENGTHS, STACK } from '../data/experience';
+import { LINKS } from '../data/site';
+---
+
+<Base title="About" description="Andrey Petrov's experience, strengths and the tools he works with.">
+  <h1>About</h1>
+  <p>
+    I'm a software engineer who likes systems that quietly do their job. Most of my career has been on the backend:
+    services, APIs, integrations and the infrastructure around them, first in PHP and later mostly in Go.
+  </p>
+  <p>
+    Today I work as a Senior Software Engineer at Tesla. Outside of work I build AI agents for my own life and
+    business: a personal MCP hub, an AI chief of staff, and tooling that keeps agent-driven development honest.
+  </p>
+
+  <h2>What I'm good at</h2>
+  <div class="strengths">
+    {STRENGTHS.map((s) => (
+      <div>
+        <h3>{s.title}</h3>
+        <p>{s.text}</p>
+      </div>
+    ))}
+  </div>
+
+  <h2>Experience</h2>
+  <ol class="timeline">
+    {EXPERIENCE.map((job) => (
+      <li>
+        <div class="when mono muted">{job.period}</div>
+        <div>
+          <h3>{job.title}, {job.company}</h3>
+          {job.summary && <p>{job.summary}</p>}
+        </div>
+      </li>
+    ))}
+  </ol>
+  <p class="muted">The full history is on <a href={LINKS.linkedin}>LinkedIn</a>.</p>
+
+  <h2>Tools I use</h2>
+  <ul class="tags">{STACK.map((t) => <li>{t}</li>)}</ul>
+
+  <h2>Get in touch</h2>
+  <p>
+    The best way to reach me is a message on <a href={LINKS.linkedin}>LinkedIn</a>. Code lives on
+    <a href={LINKS.github}>GitHub</a>.
+  </p>
+</Base>
+
+<style>
+  .strengths { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .strengths p { margin: 0; font-size: 0.97rem; }
+  .timeline { list-style: none; padding: 0; margin: 0; }
+  .timeline li { display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+  .timeline p { margin: 0.25rem 0 0; font-size: 0.97rem; }
+  .when { font-size: 0.85rem; padding-top: 0.15rem; }
+  @media (max-width: 520px) { .timeline li { grid-template-columns: 1fr; gap: 0; } }
+</style>

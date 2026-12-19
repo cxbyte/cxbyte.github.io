@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import PostList from '../components/PostList.astro';
+import { FEATURED } from '../data/projects';
+import { LINKS } from '../data/site';
+import { getPosts } from '../data/posts';
+
+const posts = (await getPosts()).slice(0, 3);
+const featured = FEATURED.slice(0, 3);
+---
+
+<Base>
+  <section class="hero">
+    <h1>Hi, I'm Andrey.</h1>
+    <p class="lead">
+      Senior Software Engineer at Tesla. I build backend systems in Go and practical AI agents that take
+      real work off people's plates.
+    </p>
+    <p class="cta">
+      <a href="/about/">More about me</a>
+      <span class="muted">·</span>
+      <a href={LINKS.linkedin}>LinkedIn</a>
+      <span class="muted">·</span>
+      <a href={LINKS.github}>GitHub</a>
+    </p>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Projects</h2>
+      <a href="/projects/">All projects →</a>
+    </div>
+    <div class="grid">
+      {featured.map((p) => <ProjectCard project={p} />)}
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Writing</h2>
+      <a href="/blog/">All posts →</a>
+    </div>
+    <PostList posts={posts} />
+  </section>
+</Base>
+
+<style>
+  .hero { padding: 1rem 0 0.5rem; }
+  .lead { font-size: 1.2rem; max-width: 38rem; margin: 0 0 1rem; }
+  .cta { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0; }
+  .grid { display: grid; gap: 1rem; }
+</style>

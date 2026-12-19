@@ -1,0 +1,79 @@
+export type Project = {
+  name: string;
+  tagline: string;
+  description: string;
+  tags: string[];
+  status: 'Active' | 'Exploring' | 'Archived';
+  repo?: string; // public repositories only
+  post?: string; // link to a blog post about the project
+};
+
+export const FEATURED: Project[] = [
+  {
+    name: 'mcp-hub',
+    tagline: 'A personal MCP hub in Go',
+    description:
+      'One connector that gives AI assistants read-only access to personal data sources such as messengers and notes. It runs behind Cloudflare Tunnel and Cloudflare Access with OAuth, keeps secrets in the system keychain, and exposes no write or send tools by design.',
+    tags: ['Go', 'MCP', 'Cloudflare Access', 'OAuth'],
+    status: 'Active',
+  },
+  {
+    name: 'Avatar',
+    tagline: 'A personal AI chief of staff',
+    description:
+      'A personal agent built on Claude that sorts mail, keeps the calendar, runs routines and works on coding tasks. Every area of life has an explicit mode: keep it, draft it, or do it, and the rules, routines and zones live as code in a Git repository.',
+    tags: ['Claude', 'AI agents', 'Automation'],
+    status: 'Active',
+  },
+  {
+    name: 'business_wizard',
+    tagline: 'Automating a business with AI',
+    description:
+      'A hands-on project on automating business processes with AI agents, including a chain of Claude Code commands that walks a feature from requirements to production.',
+    tags: ['AI agents', 'Claude Code', 'Automation'],
+    status: 'Active',
+  },
+  {
+    name: 'SDLC flow gates',
+    tagline: 'Quality gates for agent-driven development',
+    description:
+      'An idea for tooling that splits the software lifecycle into stages with Definition of Ready and Definition of Done checks, so that AI agents and people hand work to each other with less guesswork. Planned as open source.',
+    tags: ['SDLC', 'AI agents', 'Open source'],
+    status: 'Exploring',
+  },
+];
+
+export const OPEN_SOURCE: Project[] = [
+  {
+    name: 'laravel-zmq-driver',
+    tagline: 'ZeroMQ broadcasting driver for Laravel',
+    description: 'Broadcast Laravel events over ZeroMQ.',
+    tags: ['PHP', 'Laravel', 'ZeroMQ'],
+    status: 'Archived',
+    repo: 'https://github.com/cxbyte/laravel-zmq-driver',
+  },
+  {
+    name: 'Laravel-BlitzView',
+    tagline: 'Blitz template engine for Laravel',
+    description: 'A drop-in replacement for the Laravel view layer based on the Blitz C extension.',
+    tags: ['PHP', 'Laravel'],
+    status: 'Archived',
+    repo: 'https://github.com/cxbyte/Laravel-BlitzView',
+  },
+  {
+    name: 'golang-hopfield',
+    tagline: 'Hopfield neural network in Go',
+    description: 'A small Hopfield network that restores noisy images to the patterns it learned.',
+    tags: ['Go', 'Neural networks'],
+    status: 'Archived',
+    repo: 'https://github.com/cxbyte/golang-hopfield',
+  },
+  {
+    name: 'golang-template-state',
+    tagline: 'State pattern in Go',
+    description: 'An example of the State design pattern in Go, with tests.',
+    tags: ['Go', 'Design patterns'],
+    status: 'Archived',
+    repo: 'https://github.com/cxbyte/golang-template-state',
+  },
+];
