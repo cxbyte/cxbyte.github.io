@@ -8,13 +8,18 @@ const { project } = Astro.props;
 <article class="card">
   <div class="top">
     <h3>
-      {project.repo ? <a href={project.repo}>{project.name}</a> : project.name}
+      {project.page ? <a href={project.page}>{project.name}</a> : project.repo ? <a href={project.repo}>{project.name}</a> : project.name}
     </h3>
     <span class={`status status-${project.status.toLowerCase()}`}>{project.status}</span>
   </div>
   <p class="tagline">{project.tagline}</p>
   <p class="desc">{project.description}</p>
-  {project.post && <p><a href={project.post}>Read the write-up →</a></p>}
+  {(project.page || project.post) && (
+    <p class="links">
+      {project.page && <a href={project.page}>Case study →</a>}
+      {project.post && <a href={project.post}>Read the write-up →</a>}
+    </p>
+  )}
   <ul class="tags">{project.tags.map((t) => <li>{t}</li>)}</ul>
 </article>
 
@@ -27,6 +32,7 @@ const { project } = Astro.props;
   h3 a { color: var(--text); }
   .tagline { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.95rem; }
   .desc { margin: 0; font-size: 0.97rem; }
+  .links { display: flex; gap: 1.25rem; flex-wrap: wrap; }
   .status { font-size: 0.75rem; font-family: var(--mono); color: var(--muted); white-space: nowrap; }
   .status-active { color: var(--accent); }
 </style>

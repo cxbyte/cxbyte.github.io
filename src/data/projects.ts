@@ -6,27 +6,33 @@ export type Project = {
   status: 'Active' | 'Exploring' | 'Archived';
   repo?: string; // public repositories only
   post?: string; // link to a blog post about the project
+  page?: string; // case study page on this site
 };
 
 export const FEATURED: Project[] = [
   {
     name: 'mcp-hub',
+    page: '/projects/mcp-hub/',
     tagline: 'A personal MCP hub in Go',
     description:
       'One connector that gives AI assistants read-only access to personal data sources such as messengers and notes. It runs behind Cloudflare Tunnel and Cloudflare Access with OAuth, keeps secrets in the system keychain, and exposes no write or send tools by design.',
     tags: ['Go', 'MCP', 'Cloudflare Access', 'OAuth'],
     status: 'Active',
+    post: '/blog/private-mcp-hub/',
   },
   {
     name: 'Avatar',
+    page: '/projects/avatar/',
     tagline: 'A personal AI chief of staff',
     description:
       'A personal agent built on Claude that sorts mail, keeps the calendar, runs routines and works on coding tasks. Every area of life has an explicit mode: keep it, draft it, or do it, and the rules, routines and zones live as code in a Git repository.',
     tags: ['Claude', 'AI agents', 'Automation'],
     status: 'Active',
+    post: '/blog/claude-code-sessions-and-flows/',
   },
   {
     name: 'business_wizard',
+    page: '/projects/business-wizard/',
     tagline: 'Automating a business with AI',
     description:
       'A hands-on project on automating business processes with AI agents, including a chain of Claude Code commands that walks a feature from requirements to production.',

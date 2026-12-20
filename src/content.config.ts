@@ -16,4 +16,18 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { blog };
+// Project case studies live in src/content/projects/*.md, one page each at /projects/<id>/.
+// Public information only: no private repo links, hostnames, tokens or employer details.
+const projects = defineCollection({
+  loader: glob({ base: './src/content/projects', pattern: '**/*.md' }),
+  schema: z.object({
+    title: z.string(),
+    tagline: z.string(),
+    status: z.enum(['Active', 'Exploring', 'Archived']),
+    stack: z.array(z.string()).default([]),
+    posts: z.array(z.object({ title: z.string(), url: z.string() })).default([]),
+    order: z.number().default(100),
+  }),
+});
+
+export const collections = { blog, projects };
