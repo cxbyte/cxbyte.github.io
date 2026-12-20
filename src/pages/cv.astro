@@ -1,0 +1,67 @@
+---
+import Base from '../layouts/Base.astro';
+import { CV } from '../data/cv';
+import { LINKS } from '../data/site';
+---
+
+<Base title="CV" description="Andrey Petrov's CV: Senior Software Engineer, high-load distributed systems and infrastructure.">
+  <article class="cv">
+    <header>
+      <h1>{CV.name}</h1>
+      <p class="headline">{CV.headline}</p>
+      <p class="contact muted">
+        {CV.location} · <a href={`mailto:${LINKS.email}`}>{LINKS.email}</a> ·
+        <a href={LINKS.linkedin}>LinkedIn</a> · <a href={LINKS.github}>GitHub</a>
+      </p>
+      {LINKS.cv && <p class="no-print"><a href={LINKS.cv} download>Download PDF</a></p>}
+    </header>
+
+    <h2>Summary</h2>
+    <p>{CV.summary}</p>
+
+    <h2>Experience</h2>
+    {CV.experience.map((job) => (
+      <section class="job">
+        <div class="job-head">
+          <h3>{job.company} <span class="muted">· {job.place}</span></h3>
+          <span class="mono muted">{job.period}</span>
+        </div>
+        <p class="role">{job.title}</p>
+        <ul>{job.points.map((p) => <li>{p}</li>)}</ul>
+      </section>
+    ))}
+
+    <h2>Skills</h2>
+    <dl class="skills">
+      {CV.skills.map((s) => (
+        <>
+          <dt>{s.area}</dt>
+          <dd>{s.items}</dd>
+        </>
+      ))}
+    </dl>
+
+    <h2>Education</h2>
+    {CV.education.map((e) => (
+      <p><strong>{e.degree}</strong>, {e.school}<br /><span class="muted">{e.note}</span></p>
+    ))}
+  </article>
+</Base>
+
+<style>
+  .headline { font-size: 1.1rem; margin: -0.5rem 0 0.25rem; }
+  .contact { font-size: 0.95rem; margin: 0; }
+  .job { margin-bottom: 1.25rem; }
+  .job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .job-head h3 { margin: 0; }
+  .job-head .mono { font-size: 0.85rem; }
+  .role { margin: 0.15rem 0 0.4rem; font-style: italic; }
+  .job ul { margin: 0; padding-left: 1.2rem; }
+  .skills { display: grid; grid-template-columns: 13rem 1fr; gap: 0.4rem 1rem; margin: 0; }
+  .skills dt { font-weight: 600; }
+  .skills dd { margin: 0; }
+  @media (max-width: 560px) { .skills { grid-template-columns: 1fr; } .skills dd { margin-bottom: 0.5rem; } }
+  @media print {
+    :global(.site-header), :global(.site-footer), .no-print { display: none; }
+  }
+</style>

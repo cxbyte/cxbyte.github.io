@@ -9,10 +9,28 @@ export type Job = {
 export const EXPERIENCE: Job[] = [
   {
     company: 'Tesla',
-    title: 'Senior Software Engineer',
-    period: 'Present',
+    title: 'Senior Software Engineer, Supply Chain',
+    period: '2026 – Present',
+    summary: 'Backend services in Go for supply chain compliance.',
   },
-  // TODO: earlier roles from LinkedIn.
+  {
+    company: 'T-Mobile',
+    title: 'Senior Software Engineer, Monitoring and Observability',
+    period: '2024 – 2025',
+    summary: 'Monitoring and alerting for a nationwide telecommunications network.',
+  },
+  {
+    company: 'Avito',
+    title: 'Senior Software Engineer, Customer Service Operations',
+    period: '2014 – 2025',
+    summary: 'Support platform and automation for a classifieds site with 30M+ monthly users.',
+  },
+  {
+    company: 'Russian Standard Bank and BTA Bank',
+    title: 'Software Engineer',
+    period: '2007 – 2014',
+    summary: 'High-availability backend services for core banking.',
+  },
 ];
 
 export const STRENGTHS = [
