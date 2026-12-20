@@ -6,6 +6,10 @@ export const SITE = {
   url: 'https://cxbyte.com',
 };
 
+// Cloudflare Web Analytics site token (public, it ends up in the page HTML).
+// Leave empty to turn the beacon off.
+export const CF_ANALYTICS_TOKEN = '';
+
 export const LINKS = {
   linkedin: 'https://www.linkedin.com/in/cxbyte',
   github: 'https://github.com/cxbyte',
