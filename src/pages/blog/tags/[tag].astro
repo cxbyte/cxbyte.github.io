@@ -1,0 +1,18 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PostList from '../../../components/PostList.astro';
+import { getTags } from '../../../data/posts';
+
+export async function getStaticPaths() {
+  const tags = await getTags();
+  return tags.map((tag) => ({ params: { tag: tag.slug }, props: { tag } }));
+}
+
+const { tag } = Astro.props;
+---
+
+<Base title={`Posts tagged “${tag.name}”`} description={`Articles by Andrey Petrov tagged ${tag.name}.`}>
+  <h1>Posts tagged “{tag.name}”</h1>
+  <p class="muted"><a href="/blog/tags/">All tags</a> · <a href="/blog/">All posts</a></p>
+  <PostList posts={tag.posts} />
+</Base>

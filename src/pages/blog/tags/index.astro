@@ -1,0 +1,20 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { getTags } from '../../../data/posts';
+
+const tags = await getTags();
+---
+
+<Base title="Tags" description="Blog topics: browse articles by tag.">
+  <h1>Tags</h1>
+  <p class="muted"><a href="/blog/">All posts</a></p>
+  <ul class="tags tag-cloud">
+    {tags.map((t) => (
+      <li><a href={`/blog/tags/${t.slug}/`}>{t.name}</a> <span class="mono">{t.posts.length}</span></li>
+    ))}
+  </ul>
+</Base>
+
+<style>
+  .tag-cloud li { font-size: 0.95rem; padding: 0.2rem 0.7rem; }
+</style>
