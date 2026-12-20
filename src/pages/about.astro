@@ -37,16 +37,19 @@ import { LINKS } from '../data/site';
       </li>
     ))}
   </ol>
-  <p class="muted">The full history is on <a href={LINKS.linkedin}>LinkedIn</a>.</p>
+  <p class="muted">
+    The full history is on <a href={LINKS.linkedin}>LinkedIn</a>{LINKS.cv && <>, or <a href={LINKS.cv} download>download my CV</a></>}.
+  </p>
 
   <h2>Tools I use</h2>
   <ul class="tags">{STACK.map((t) => <li>{t}</li>)}</ul>
 
   <h2>Get in touch</h2>
   <p>
-    The best way to reach me is a message on <a href={LINKS.linkedin}>LinkedIn</a>. Code lives on
-    <a href={LINKS.github}>GitHub</a>.
+    Write to me at <a href={`mailto:${LINKS.email}`}>{LINKS.email}</a> or send a message on
+    <a href={LINKS.linkedin}>LinkedIn</a>. Code lives on <a href={LINKS.github}>GitHub</a>.
   </p>
+  {LINKS.cv && <p><a href={LINKS.cv} download>Download my CV (PDF)</a></p>}
 </Base>
 
 <style>

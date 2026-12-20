@@ -9,6 +9,9 @@ export const SITE = {
 export const LINKS = {
   linkedin: 'https://www.linkedin.com/in/cxbyte',
   github: 'https://github.com/cxbyte',
+  email: 'petrov.andrey.ca@gmail.com',
+  // Path to a PDF resume in public/, e.g. '/cv.pdf'. Leave empty until the file is added.
+  cv: '',
 };
 
 export const NAV = [
