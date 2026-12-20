@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import TagList from './TagList.astro';
 
 interface Props { posts: CollectionEntry<'blog'>[] }
 const { posts } = Astro.props;
@@ -13,7 +14,10 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
     {posts.map((post) => (
       <li>
         <time class="mono muted" datetime={post.data.pubDate.toISOString()}>{fmt(post.data.pubDate)}</time>
-        <a href={`/blog/${post.id}/`}>{post.data.title}</a>
+        <div>
+          <a href={`/blog/${post.id}/`}>{post.data.title}</a>
+          <TagList tags={post.data.tags} />
+        </div>
       </li>
     ))}
   </ul>
@@ -23,5 +27,6 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
   .posts { list-style: none; padding: 0; margin: 0; }
   .posts li { display: flex; gap: 1.25rem; padding: 0.45rem 0; align-items: baseline; }
   .posts time { min-width: 7.5rem; font-size: 0.85rem; }
+  .posts :global(.tags) { margin-top: 0.3rem; }
   @media (max-width: 520px) { .posts li { flex-direction: column; gap: 0; } }
 </style>
