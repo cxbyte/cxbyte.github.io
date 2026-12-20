@@ -13,7 +13,7 @@ const { Content } = await render(post);
 const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 ---
 
-<Base title={post.data.title} description={post.data.description} type="article">
+<Base title={post.data.title} description={post.data.description} type="article" image={`/og/${post.id}.png`}>
   <article class="prose">
     <h1>{post.data.title}</h1>
     <p class="muted mono">
