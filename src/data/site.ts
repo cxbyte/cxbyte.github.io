@@ -10,8 +10,8 @@ export const LINKS = {
   linkedin: 'https://www.linkedin.com/in/cxbyte',
   github: 'https://github.com/cxbyte',
   email: 'petrov.andrey.ca@gmail.com',
-  // Path to a PDF resume in public/, e.g. '/cv.pdf'. Leave empty until the file is added.
-  cv: '',
+  // PDF resume in public/ (public version, no phone). Generated from src/data/cv.ts.
+  cv: '/cv.pdf',
 };
 
 export const NAV = [
