@@ -1,7 +1,7 @@
 ---
 title: "Agents that act for you: where the confirmation should live"
 description: "This week OpenAI and Google shipped agents that click, type and write mail on your behalf. I run a much more cautious setup at home. Here is how the two approaches compare, and what I'd check before handing any agent the keys."
-pubDate: 2026-12-19
+pubDate: 2026-12-19T17:08:36-08:00
 tags: [ai-agents, automation, safety, claude, mcp]
 draft: false
 ---
