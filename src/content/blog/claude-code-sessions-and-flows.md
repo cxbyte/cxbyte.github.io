@@ -1,7 +1,7 @@
 ---
 title: "Driving Claude Code on my laptop from Claude: sessions, worktrees and gated flows"
 description: "Claude Code sessions run on my MacBook around the clock, and I hand them tasks from a chat on my phone. Here is how they start, what keeps them from doing damage, how tasks reach them, and the gated SDLC flow they write code by."
-pubDate: 2026-12-19
+pubDate: 2026-12-19T16:26:19-08:00
 tags: [claude, claude-code, ai-agents, sdlc, automation]
 draft: false
 ---

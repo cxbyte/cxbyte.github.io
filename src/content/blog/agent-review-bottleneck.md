@@ -1,7 +1,7 @@
 ---
 title: "Review is the bottleneck: what Anthropic's 43,000 agents mean for a small setup like mine"
 description: "In October Anthropic had about 43,000 agents running at once on its most-used internal agent platform, for about 5,300 people, and its own report estimates an engineer would need over 10 workweeks to read one week of their agents' output. I run a handful of agents at home and see the same problem at a smaller scale. Here is what I take from the numbers, and how I build review into my flows."
-pubDate: 2026-12-20
+pubDate: 2026-12-20T09:47:07-08:00
 tags: [ai-agents, automation, claude, sdlc, safety]
 draft: false
 ---

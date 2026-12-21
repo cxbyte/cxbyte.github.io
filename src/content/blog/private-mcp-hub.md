@@ -1,7 +1,7 @@
 ---
 title: "A private MCP hub on my Mac: how Claude reads my Telegram and Notes"
 description: "A small Go server on my MacBook gives Claude read-only access to Telegram and Apple Notes through one custom connector, behind Cloudflare Tunnel and Cloudflare Access. Here is the data flow, the security audit, and a step-by-step Cloudflare setup."
-pubDate: 2026-12-19
+pubDate: 2026-12-19T15:02:42-08:00
 tags: [mcp, go, cloudflare, security, claude]
 draft: false
 ---
