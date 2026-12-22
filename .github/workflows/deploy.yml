@@ -53,6 +53,8 @@ jobs:
       - run: npm run check:posts
       # Every shared page has a valid OG image (1200x630, PNG or JPEG, light) and its title fits it (#73).
       - run: npm run check:og
+      # Speed and accessibility budget: median Lighthouse score of home, blog list and one post (#26). Runs on PRs too.
+      - run: npm run check:lighthouse
       # The blog MCP server has its own package; its tests use a fake site, no network (#54).
       - run: npm ci --prefix mcp
       - run: npm test --prefix mcp
