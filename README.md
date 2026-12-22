@@ -63,3 +63,13 @@ problem is a warning, so a flaky or bot-blocking host never blocks a PR.
 - **Weekly run:** `.github/workflows/external-links.yml` (Mondays, read-only, no cache) checks every link and opens or
   updates one issue, "Broken external links", marking links new since the last run; it closes it when the list is empty.
 - Locally: `node scripts/check-links.mjs dist --base origin/master`.
+
+## Open Graph images
+
+`npm run check:og` (after a build, also in CI; #73) checks every page that can be shared (all but the 404 page):
+`og:image` is an absolute URL on `https://cxbyte.com` pointing at a built PNG or JPEG of exactly 1200x630 and at most
+200 KB; `og:image:width` and `og:image:height` agree with the file; `og:image:alt`, `twitter:card` and `twitter:image`
+are present and not empty. It also lays out every published post title (and a fixture list of tricky ones in
+`scripts/check-og.mjs`) with the same code that draws the image (`src/lib/og-layout.mjs`) and fails if the title takes
+more than 340 px of height, has a word wider than the 1040 px column, or has characters the image font (Inter, Latin
+subset) lacks, such as Cyrillic or CJK.
