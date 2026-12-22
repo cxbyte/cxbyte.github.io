@@ -12,9 +12,12 @@ permissions:
   pages: write
   id-token: write
 
+# Deploys share one group and never cancel each other. PR builds get a group per PR, so a burst of PRs
+# (Dependabot opens several at once) can neither cancel a pending deploy nor each other (#25);
+# a new push to the same PR cancels its older build.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
