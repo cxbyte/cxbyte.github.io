@@ -9,7 +9,7 @@ npm install
 npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
 npm run check:links   # after a build: broken internal links fail, external ones warn
-npm run check:llms    # after a build: dist/llms.txt exists and lists every published post
+npm run check:llms    # after a build: dist/llms.txt lists every published post, and each post has its /blog/<slug>.md
 ```
 
 ## Where things live
