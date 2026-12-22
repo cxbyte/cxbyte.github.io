@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SITE } from '../data/site';
+import { ldScript } from '../lib/jsonld';
 
 interface Props {
   title?: string;
@@ -10,9 +11,11 @@ interface Props {
   type?: 'website' | 'article';
   image?: string; // path to an Open Graph image, e.g. /og/<slug>.png
   markdown?: string; // path of the Markdown version of this page, e.g. /blog/<slug>.md
+  jsonLd?: object | object[]; // structured data blocks (schema.org), one <script> each
 }
 
-const { title, description = SITE.description, type = 'website', image = '/og/default.png', markdown } = Astro.props;
+const { title, description = SITE.description, type = 'website', image = '/og/default.png', markdown, jsonLd } = Astro.props;
+const ldBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 const fullTitle = title ? `${title} — ${SITE.name}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image, Astro.site);
@@ -41,6 +44,7 @@ const ogImage = new URL(image, Astro.site);
     <meta property="og:image:alt" content={fullTitle} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
+    {ldBlocks.map((b) => <script type="application/ld+json" set:html={ldScript(b)} />)}
   </head>
   <body>
     <Header />
