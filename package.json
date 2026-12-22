@@ -8,10 +8,11 @@
     "preview": "astro preview",
     "check:links": "node scripts/check-links.mjs",
     "check:posts": "node scripts/check-posts.mjs",
-    "test:scripts": "node --test scripts/check-posts.test.mjs scripts/external-links.test.mjs",
+    "test:scripts": "node --test scripts/check-posts.test.mjs scripts/external-links.test.mjs scripts/check-og.test.mjs",
     "check:llms": "node scripts/check-llms.mjs",
     "check:jsonld": "node scripts/check-jsonld.mjs",
-    "check:feeds": "node scripts/check-feeds.mjs"
+    "check:feeds": "node scripts/check-feeds.mjs",
+    "check:og": "node scripts/check-og.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
