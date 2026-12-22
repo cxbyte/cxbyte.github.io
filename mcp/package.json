@@ -7,5 +7,5 @@
   "bin": { "cxbyte-blog-mcp": "server.mjs" },
   "scripts": { "start": "node server.mjs", "test": "node --test \"test/*.test.mjs\"" },
   "engines": { "node": ">=20" },
-  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.3", "zod": "^3.25.0" }
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.3", "zod": "^4.6.7" }
 }
