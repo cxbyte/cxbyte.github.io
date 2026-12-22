@@ -1,0 +1,38 @@
+name: External links (weekly)
+
+# Read-only weekly check of every external link on the built site (#72). It opens or updates ONE issue,
+# "Broken external links", listing the links that are dead or unreachable; links not in the previous
+# run's list are marked "new". It changes nothing else. Public repository: no Actions minutes are spent.
+on:
+  schedule:
+    - cron: "41 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  external-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: external-links-weekly-${{ github.run_id }}
+          restore-keys: external-links-weekly-
+      # No cache of answers here: the weekly run asks every host again.
+      - run: rm -f .cache/external-links.json
+      - run: node scripts/check-links.mjs dist --report .cache/report.json
+        continue-on-error: true
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/external-links-issue.mjs .cache/report.json .cache/previous.json

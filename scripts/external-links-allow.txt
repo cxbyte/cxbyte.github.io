@@ -1,0 +1,6 @@
+# Sites that block bots or answer HEAD/GET with 403 even though the page exists (#72).
+# One entry per line; `#` starts a comment.
+#   example.com            the host and its subdomains
+#   https://example.com/x  every URL starting with this prefix
+# Allowlisted links are never reported. Add a line only after opening the link in a browser.
+linkedin.com
