@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-label="A weekday on the laptop: wake at 7:55, an 8-hour Amphetamine session from 7:56, a check at 8:00, a question at 15:30, sleep just before 16:00 unless I extend" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13">
+  <rect width="760" height="330" rx="12" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#1c1c1e">A weekday on the laptop, lid closed</text>
+  <text x="24" y="50" font-size="11.5" fill="#5f6368">Local steps run on the Mac itself; cloud steps are Claude routines that talk to a session on the Mac</text>
+
+  <!-- axis: 7:30 at x=60, 16:30 at x=720 => 660px for 540 min -->
+  <line x1="60" y1="170" x2="720" y2="170" stroke="#8a8f98" stroke-width="1.25"/>
+  <g font-size="11" fill="#5f6368" text-anchor="middle">
+    <text x="60" y="190">7:30</text>
+    <text x="133" y="190">8:30</text>
+    <text x="280" y="190">10:30</text>
+    <text x="427" y="190">12:30</text>
+    <text x="573" y="190">14:30</text>
+    <text x="720" y="190">16:30</text>
+  </g>
+
+  <!-- asleep before -->
+  <rect x="60" y="150" width="30" height="16" rx="3" fill="#ececea"/>
+  <!-- session 7:56 -> 15:56 : x = 60 + 26*1.2222 = 91.8 ; 15:56 = 506 min -> 60 + 506*1.2222 = 678 -->
+  <rect x="92" y="150" width="586" height="16" rx="3" fill="#dbe8fb" stroke="#7aa2e3"/>
+  <text x="385" y="162" font-size="11.5" fill="#1c3f7a" text-anchor="middle">Amphetamine session, 8 hours, display may sleep</text>
+  <!-- optional +30 -->
+  <rect x="678" y="150" width="37" height="16" rx="3" fill="#ffffff" stroke="#7aa2e3" stroke-dasharray="3 3"/>
+
+  <g stroke="#8a8f98" stroke-width="1">
+    <line x1="91" y1="146" x2="91" y2="96"/>
+    <line x1="96" y1="174" x2="96" y2="226"/>
+    <line x1="642" y1="146" x2="642" y2="96"/>
+    <line x1="678" y1="174" x2="678" y2="226"/>
+  </g>
+
+  <g fill="#1c1c1e">
+    <text x="30" y="78" font-weight="600">7:55 pmset wakes the Mac</text>
+    <text x="30" y="94" font-size="11.5" fill="#5f6368">7:56 a LaunchAgent starts the session (local)</text>
+
+    <text x="70" y="246" font-weight="600">8:00 a routine checks it</text>
+    <text x="70" y="262" font-size="11.5" fill="#5f6368">starts one only if it's missing,</text>
+    <text x="70" y="278" font-size="11.5" fill="#5f6368">and messages me (cloud)</text>
+
+    <text x="730" y="78" font-weight="600" text-anchor="end">15:30 "Extend by 30 minutes?"</text>
+    <text x="730" y="94" font-size="11.5" fill="#5f6368" text-anchor="end">a routine asks me in the chat (cloud)</text>
+
+    <text x="730" y="246" font-weight="600" text-anchor="end">~15:56 the session ends</text>
+    <text x="730" y="262" font-size="11.5" fill="#5f6368" text-anchor="end">no answer: the Mac goes to sleep,</text>
+    <text x="730" y="278" font-size="11.5" fill="#5f6368" text-anchor="end">"yes": 30 more minutes (dashed)</text>
+  </g>
+  <text x="24" y="314" font-size="11.5" fill="#5f6368">Any time: Start, Stop and +30 min buttons in the chat</text>
+</svg>
