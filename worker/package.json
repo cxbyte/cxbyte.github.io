@@ -1,0 +1,9 @@
+{
+  "name": "cxbyte-blog-mcp-worker",
+  "version": "0.1.0",
+  "description": "Remote read-only MCP endpoint for the cxbyte.com blog, as a Cloudflare Worker. No dependencies.",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test \"test/*.test.mjs\"" },
+  "engines": { "node": ">=20" }
+}

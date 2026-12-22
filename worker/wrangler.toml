@@ -1,0 +1,8 @@
+# Cloudflare Worker for the public, read-only blog MCP endpoint (#66).
+# Not deployed from this repo yet: no `wrangler deploy` runs anywhere until the deploy step (#67).
+# No vars, no secrets, no bindings on purpose; a test fails if the Worker reads an env binding.
+name = "cxbyte-blog-mcp"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+# The route and custom domain (blog-mcp.cxbyte.com) are added at the deploy step (#67), by Andrey.

@@ -44,6 +44,8 @@ jobs:
       # The blog MCP server has its own package; its tests use a fake site, no network (#54).
       - run: npm ci --prefix mcp
       - run: npm test --prefix mcp
+      # The remote endpoint (Cloudflare Worker, #66): no dependencies, tests use a fake site. Nothing is deployed from here.
+      - run: npm test --prefix worker
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
