@@ -47,7 +47,8 @@ export const GET: APIRoute = async () => {
     '',
     '## Feeds',
     '',
-    `- [RSS](${abs('/rss.xml')}): all posts`,
+    `- [RSS](${abs('/rss.xml')}): all posts, full text`,
+    `- [JSON Feed](${abs('/feed.json')}): all posts, full text`,
     `- [Sitemap](${abs('/sitemap-index.xml')}): every page`,
     '',
   ];
