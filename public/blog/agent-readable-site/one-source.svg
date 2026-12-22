@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-label="One Markdown file per post is built by Astro into the HTML page with JSON-LD, a Markdown copy, llms.txt, a full-text RSS feed and a JSON Feed; the blog MCP server reads the JSON Feed and the Markdown copies and serves them to an agent over stdio" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a8f98"/>
+    </marker>
+  </defs>
+  <rect width="760" height="360" rx="12" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#1c1c1e">One post, six ways to read it</text>
+  <text x="24" y="50" font-size="11.5" fill="#5f6368">Every format is generated from the same Markdown file at build time, so none of them can drift from the page</text>
+
+  <!-- source -->
+  <rect x="24" y="152" width="150" height="56" rx="8" fill="#f4f4f2" stroke="#c9c9c4"/>
+  <text x="99" y="176" text-anchor="middle" font-weight="600" fill="#1c1c1e">src/content/blog/</text>
+  <text x="99" y="194" text-anchor="middle" font-size="12" fill="#5f6368">&lt;slug&gt;.md</text>
+
+  <!-- build -->
+  <rect x="210" y="152" width="110" height="56" rx="8" fill="#dbe8fb" stroke="#7aa2e3"/>
+  <text x="265" y="176" text-anchor="middle" font-weight="600" fill="#1c3f7a">astro build</text>
+  <text x="265" y="194" text-anchor="middle" font-size="11.5" fill="#1c3f7a">+ checks in CI</text>
+  <line x1="174" y1="180" x2="207" y2="180" stroke="#8a8f98" stroke-width="1.25" marker-end="url(#arrow)"/>
+
+  <!-- outputs -->
+  <g stroke="#8a8f98" stroke-width="1.1" fill="none">
+    <path d="M320 180 C340 180 340 89 357 89" marker-end="url(#arrow)"/>
+    <path d="M320 180 C340 180 340 133 357 133" marker-end="url(#arrow)"/>
+    <path d="M320 180 L357 177" marker-end="url(#arrow)"/>
+    <path d="M320 180 C340 180 340 221 357 221" marker-end="url(#arrow)"/>
+    <path d="M320 180 C340 180 340 265 357 265" marker-end="url(#arrow)"/>
+  </g>
+  <g>
+    <rect x="360" y="72" width="210" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/>
+    <text x="372" y="93" fill="#1c1c1e"><tspan font-weight="600">/blog/&lt;slug&gt;/</tspan><tspan fill="#5f6368" font-size="11.5">  HTML + JSON-LD</tspan></text>
+
+    <rect x="360" y="116" width="210" height="34" rx="6" fill="#fdf3dc" stroke="#e0b84c"/>
+    <text x="372" y="137" fill="#1c1c1e"><tspan font-weight="600">/blog/&lt;slug&gt;.md</tspan><tspan fill="#5f6368" font-size="11.5">  Markdown</tspan></text>
+
+    <rect x="360" y="160" width="210" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/>
+    <text x="372" y="181" fill="#1c1c1e"><tspan font-weight="600">/llms.txt</tspan><tspan fill="#5f6368" font-size="11.5">  map of the site</tspan></text>
+
+    <rect x="360" y="204" width="210" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/>
+    <text x="372" y="225" fill="#1c1c1e"><tspan font-weight="600">/rss.xml</tspan><tspan fill="#5f6368" font-size="11.5">  full text</tspan></text>
+
+    <rect x="360" y="248" width="210" height="34" rx="6" fill="#fdf3dc" stroke="#e0b84c"/>
+    <text x="372" y="269" fill="#1c1c1e"><tspan font-weight="600">/feed.json</tspan><tspan fill="#5f6368" font-size="11.5">  JSON Feed, full text</tspan></text>
+  </g>
+
+  <!-- MCP server -->
+  <g stroke="#e0b84c" stroke-width="1.25" fill="none" stroke-dasharray="4 3">
+    <path d="M570 133 C590 133 590 172 607 172" marker-end="url(#arrow)"/>
+    <path d="M570 265 C590 265 590 188 607 188" marker-end="url(#arrow)"/>
+  </g>
+  <rect x="610" y="152" width="126" height="56" rx="8" fill="#e6f4ea" stroke="#7bbf8e"/>
+  <text x="673" y="175" text-anchor="middle" font-weight="600" fill="#1e4d2b">blog MCP server</text>
+  <text x="673" y="193" text-anchor="middle" font-size="11" fill="#1e4d2b">search_posts, get_post</text>
+
+  <line x1="673" y1="208" x2="673" y2="263" stroke="#8a8f98" stroke-width="1.25" marker-end="url(#arrow)"/>
+  <text x="681" y="240" font-size="11" fill="#5f6368">stdio</text>
+  <rect x="610" y="266" width="126" height="40" rx="8" fill="#f4f4f2" stroke="#c9c9c4"/>
+  <text x="673" y="291" text-anchor="middle" fill="#1c1c1e">your agent</text>
+
+  <text x="24" y="336" font-size="11.5" fill="#5f6368">Yellow: what the MCP server reads. Browsers, search engines and feed readers use the rest as usual.</text>
+</svg>
