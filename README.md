@@ -73,3 +73,17 @@ are present and not empty. It also lays out every published post title (and a fi
 `scripts/check-og.mjs`) with the same code that draws the image (`src/lib/og-layout.mjs`) and fails if the title takes
 more than 340 px of height, has a word wider than the 1040 px column, or has characters the image font (Inter, Latin
 subset) lacks, such as Cyrillic or CJK.
+
+## JSON-LD checks
+
+`npm run check:jsonld` (after a build, also in CI; #52, #74) reads the structured data of the built site, offline
+(no external validator). Rules:
+
+- Every block is valid JSON with `@context` `https://schema.org`; a page has at most one block per `@type`.
+- **Person** (home, About and every post): `@id` (`https://cxbyte.com/#person`), `name`, `url` on the site origin,
+  `jobTitle`, `sameAs` (a non-empty list of absolute https URLs, no repeats). The block is identical on every page.
+- **Article** (every published post): `headline`, `description`, `datePublished`, `dateModified`, `url`, `image`,
+  `inLanguage`. Dates are ISO 8601 with a time zone, and `dateModified` is not before `datePublished`. `url` is the
+  page's canonical URL, `mainEntityOfPage` points at it, `image` is on the site origin. `author` is the site's Person
+  (same `@id`, `name` and `url`). A `publisher`, if added, needs a `@type` and a `name` and must be the same on every post.
+- The home page and About carry no Article.
