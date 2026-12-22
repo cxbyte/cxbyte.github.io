@@ -31,6 +31,6 @@ To cross-post to Medium, use **Import a story** with the post URL: Medium sets t
 
 ## Deploy
 
-Pull requests only build the site and check its links (`scripts/check-links.mjs`). Every push to `master` builds and deploys it with GitHub Actions (`.github/workflows/deploy.yml`).
+Pull requests build the site, check its links (`scripts/check-links.mjs`) and run the `PR review` check (linked issue, no secrets). Every push to `master` builds and deploys it with GitHub Actions (`.github/workflows/deploy.yml`).
 In the repository settings, **Pages → Build and deployment → Source** must be set to **GitHub Actions**.
 The custom domain comes from `public/CNAME`.
