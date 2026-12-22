@@ -32,7 +32,7 @@ import urllib.error
 import urllib.request
 
 OK, FAIL, ERROR, PENDING, RERUN, NEEDS_ANDREY = 0, 1, 2, 3, 4, 5
-COMMENT_MARK = re.compile(r"<!-- post-merge-check sha=([0-9a-f]{7,40}) result=(pass|fail) revert=(yes|no)"
+COMMENT_MARK = re.compile(r"<!-- post-merge-check sha=([0-9a-f]{7,40}) result=(pass|fail|skipped) revert=(yes|no)"
                           r"(?: run=(\d+) attempt=(\d+))? -->")
 ISSUE_MARK = "<!-- post-merge-failure sha={sha} -->"
 REVERT_MARK = "<!-- post-merge-revert of={sha} -->"
@@ -46,6 +46,7 @@ HUB = os.environ.get("HUB_URL", "https://mcp.cxbyte.com/")
 SITE_BASE_PATHS = ["/", "/blog/", "/projects/", "/about/", "/cv/", "/rss.xml"]
 ARTICLE_DIR = "src/content/blog/"
 MERGE_FAULT = {"failure", "timed_out"}
+SKIPPED = {"cancelled", "skipped"}
 PROBE_TRIES, PROBE_WAIT = 3, 30  # a fresh Pages deploy or a hub restart can take a minute
 
 
@@ -258,6 +259,24 @@ def cmd_report(gh, repo, env, read=None, status=http_status, sleep=time.sleep, o
     run_id, attempt, run_url = env.get("RUN_ID", "0"), env.get("RUN_ATTEMPT", "1"), env.get("RUN_URL", "")
     prs = [p for p in (gh.prs_for_commit(repo, sha) or []) if p.get("merged_at")]
     pr = prs[0] if prs else None
+    if conclusion in SKIPPED:
+        # A newer push replaced this run (the Pages deploy queue does that when merges come quickly). The newer
+        # run checks a tree that contains this merge, so this one only gets a note, not a failure issue.
+        if pr:
+            body = (f"<!-- post-merge-check sha={sha} result=skipped revert=no run={run_id} attempt={attempt} -->\n"
+                    f"⏭ Post-merge check skipped for merge commit `{sha[:7]}` (#{pr['number']}): the run was "
+                    f"{conclusion}; the next run on the branch covers this merge.\n\nRun: {run_url}")
+            existing, m = find_comment(gh, repo, pr["number"], sha)
+            if not existing:
+                gh.comment(repo, pr["number"], body)
+            elif m.group(2) == "fail" and m.group(4):
+                # A pass or fail already there stays. A cancelled re-run of a failure only moves the marker's
+                # attempt on, so `status` does not wait for it forever.
+                old_mark = m.group(0)
+                new_mark = re.sub(r"attempt=\d+", f"attempt={attempt}", old_mark)
+                gh.edit_comment(repo, existing["id"], existing["body"].replace(old_mark, new_mark))
+        out(f"skipped {sha[:7]}")
+        return OK
     changed = gh.commit_files(repo, sha)
     checks = evaluate(kind, conclusion, repo, changed, read, status, sleep)
     body, ok, revert = comment_body(sha, pr["number"] if pr else "?", checks, run_url, run_id, attempt)
@@ -312,7 +331,7 @@ def cmd_status(gh, repo, n, out=print):
         out(f"pending {sha[:7]}: a re-run is going")
         return PENDING
     out(f"{m.group(2)} revert={m.group(3)} {sha[:7]}")
-    return OK if m.group(2) == "pass" else FAIL
+    return FAIL if m.group(2) == "fail" else OK
 
 
 def is_revert(c):
@@ -363,8 +382,8 @@ def cmd_revert(gh, repo, n, repo_dir, dry_run=False, git=git, out=print):
     if not c:
         out(f"pending {sha[:7]}: no post-merge result yet")
         return PENDING
-    if m.group(2) == "pass":
-        out(f"pass {sha[:7]}: nothing to revert")
+    if m.group(2) != "fail":
+        out(f"{m.group(2)} {sha[:7]}: nothing to revert")
         return OK
     if rerun_pending(gh, repo, m):
         out(f"pending {sha[:7]}: a re-run is going")
