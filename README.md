@@ -8,7 +8,7 @@ Personal site of Andrey Petrov, built with [Astro](https://astro.build) and depl
 npm install
 npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
-npm run check:links   # after a build: broken internal links fail, external ones warn
+npm run check:links   # after a build: broken internal links fail; external ones: see "External links" below
 npm run check:jsonld # after a build: every post has Article JSON-LD, home and About have Person
 npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post
 npm run check:posts  # after a build: front matter, alt text, links, personal data, canonical link and OG image of every post
@@ -47,3 +47,19 @@ To cross-post to Medium, use **Import a story** with the post URL: Medium sets t
 Pull requests build the site, check its links (`scripts/check-links.mjs`) and run the `PR review` check (linked issue, no secrets). Every push to `master` builds and deploys it with GitHub Actions (`.github/workflows/deploy.yml`).
 In the repository settings, **Pages → Build and deployment → Source** must be set to **GitHub Actions**.
 The custom domain comes from `public/CNAME`.
+
+## External links
+
+`scripts/check-links.mjs` also checks external links (#72): HEAD then GET, a 15 s timeout, two retries with backoff,
+one request at a time per host with a one-second pause. Verdicts: *ok*, *dead* (404, 410, no such host) and
+*unreachable* (timeout, 5xx, 429, 401/403, resets). In a pull request only a **dead** link that the PR **adds or
+changes** (found by diffing `src/`, `public/` and the README against the base branch) fails the check; every other
+problem is a warning, so a flaky or bot-blocking host never blocks a PR.
+
+- **Cache:** answers *ok* and *dead* are kept for a day in `.cache/external-links.json` (not committed; CI restores it
+  with `actions/cache`). *Unreachable* answers are never cached.
+- **Allowlist:** `scripts/external-links-allow.txt`, one host (and its subdomains) or URL prefix per line, `#`
+  comments. Listed links are never reported. Add one only after opening the link in a browser.
+- **Weekly run:** `.github/workflows/external-links.yml` (Mondays, read-only, no cache) checks every link and opens or
+  updates one issue, "Broken external links", marking links new since the last run; it closes it when the list is empty.
+- Locally: `node scripts/check-links.mjs dist --base origin/master`.

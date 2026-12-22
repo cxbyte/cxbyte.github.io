@@ -3,13 +3,22 @@
 // (a page's own canonical URL is skipped: the 404 page names /404/, which is never linked).
 // Internal links (relative, root-relative or on https://cxbyte.com) must point to a file in dist/,
 // and a #fragment must match an id on the target page: a broken one fails the check.
-// External links are fetched and only warn, so a flaky third-party site never blocks a PR.
-// Usage: node scripts/check-links.mjs [dist] [--no-external]
-import { readdir, readFile, stat } from 'node:fs/promises';
+// External links (#72) are fetched with HEAD then GET, retries and a pause per host, and answers are cached for a
+// day in .cache/external-links.json. Only a definitive failure (404, 410, no such host) of a link added or changed
+// since --base <git ref> fails the check; everything else (old links, timeouts, 5xx, 429, bot blocks) warns.
+// scripts/external-links-allow.txt lists sites that block bots (never reported).
+// Usage: node scripts/check-links.mjs [dist] [--no-external] [--base <git ref>] [--report <file.json>]
+import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { addedUrls, checkAll, loadCache, parseAllowlist, saveCache, sortResults } from './external-links.mjs';
 
 const args = process.argv.slice(2);
-const distDir = path.resolve(args.find((a) => !a.startsWith('--')) ?? 'dist');
+const flagValue = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const baseRef = flagValue('--base');
+const reportFile = flagValue('--report');
+const positional = args.filter((a, i) => !a.startsWith('--') && !['--base', '--report'].includes(args[i - 1]));
+const distDir = path.resolve(positional[0] ?? 'dist');
 const checkExternal = !args.includes('--no-external');
 const SITE_ORIGINS = ['https://cxbyte.com', 'http://cxbyte.com', 'https://www.cxbyte.com'];
 const SKIP_SCHEMES = /^(mailto|tel|javascript|data|sms):/i;
@@ -137,46 +146,43 @@ for (const page of pages) {
   }
 }
 
-async function checkUrl(url) {
-  for (const method of ['HEAD', 'GET']) {
-    try {
-      const res = await fetch(url, {
-        method,
-        redirect: 'follow',
-        signal: AbortSignal.timeout(15000),
-        headers: { 'user-agent': 'Mozilla/5.0 (compatible; cxbyte-link-check)' },
-      });
-      if (res.status < 400) return null;
-      if (method === 'GET') return `HTTP ${res.status}`;
-    } catch (err) {
-      if (method === 'GET') return err.name === 'TimeoutError' ? 'timed out' : err.message;
-    }
+// Links added or changed since the base ref (null when there is no base: nothing is "new", everything warns).
+function newUrlsSince(ref) {
+  if (!ref) return null;
+  try {
+    return addedUrls(execFileSync('git', ['diff', '--unified=0', `${ref}...HEAD`, '--', 'src', 'public', 'README.md'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+  } catch (err) {
+    console.log(`warning: cannot diff against ${ref} (${err.message.split('\n')[0]}); external failures only warn`);
+    return null;
   }
-  return null;
 }
 
-const warnings = [];
+const CACHE_FILE = path.resolve('.cache/external-links.json');
+let warnings = [];
+let externalErrors = [];
+let allowedCount = 0;
 if (checkExternal) {
-  const queue = [...external.keys()];
-  await Promise.all(
-    Array.from({ length: 8 }, async () => {
-      while (queue.length) {
-        const url = queue.shift();
-        const problem = await checkUrl(url);
-        if (problem) warnings.push({ page: external.get(url), link: url, why: problem });
-      }
-    }),
-  );
+  const allow = parseAllowlist(await readFile(path.resolve('scripts/external-links-allow.txt'), 'utf8').catch(() => ''));
+  const fresh = newUrlsSince(baseRef);
+  const cache = await loadCache(CACHE_FILE);
+  const results = await checkAll(external, { cache });
+  await saveCache(CACHE_FILE, cache);
+  const sorted = sortResults(results, { isNew: (u) => fresh?.has(u) ?? false, allow });
+  warnings = sorted.warnings;
+  externalErrors = sorted.errors;
+  allowedCount = sorted.allowed.length;
+  if (reportFile) await writeFile(reportFile, JSON.stringify({ checked: results.length, bad: [...sorted.errors, ...sorted.warnings].map(({ url, page, verdict, why }) => ({ url, page, verdict, why })) }, null, 1) + '\n');
 }
+for (const e of externalErrors) broken.push({ page: e.page, link: e.url, why: `${e.why} (new in this change)` });
 
 for (const w of warnings) {
-  console.log(inCI ? `::warning file=dist/${w.page}::External link ${w.link}: ${w.why}` : `warning: dist/${w.page}: ${w.link} (${w.why})`);
+  console.log(inCI ? `::warning file=dist/${w.page}::External link ${w.url}: ${w.why}` : `warning: dist/${w.page}: ${w.url} (${w.why})`);
 }
 for (const b of broken) {
   console.log(inCI ? `::error file=dist/${b.page}::Broken link ${b.link}: ${b.why}` : `error: dist/${b.page}: ${b.link} (${b.why})`);
 }
 console.log(
   `Checked ${pages.length} pages: ${internalCount} internal links, ${broken.length} broken; ` +
-    (checkExternal ? `${external.size} external links, ${warnings.length} warnings.` : `${external.size} external links not checked.`),
+    (checkExternal ? `${external.size} external links, ${warnings.length} warnings, ${allowedCount} allowlisted.` : `${external.size} external links not checked.`),
 );
 process.exit(broken.length ? 1 : 0);
