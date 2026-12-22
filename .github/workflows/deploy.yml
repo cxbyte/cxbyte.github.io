@@ -38,6 +38,9 @@ jobs:
       - run: npm run check:jsonld
       # RSS and JSON Feed carry the full text of every post (#53).
       - run: npm run check:feeds
+      # Every post: front matter, alt text, link hygiene, personal data, canonical link and OG image (#41).
+      - run: npm run test:scripts
+      - run: npm run check:posts
       # The blog MCP server has its own package; its tests use a fake site, no network (#54).
       - run: npm ci --prefix mcp
       - run: npm test --prefix mcp

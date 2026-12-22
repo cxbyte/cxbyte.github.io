@@ -7,6 +7,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check:links": "node scripts/check-links.mjs",
+    "check:posts": "node scripts/check-posts.mjs",
+    "test:scripts": "node --test scripts/check-posts.test.mjs",
     "check:llms": "node scripts/check-llms.mjs",
     "check:jsonld": "node scripts/check-jsonld.mjs",
     "check:feeds": "node scripts/check-feeds.mjs"

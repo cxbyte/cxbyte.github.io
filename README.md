@@ -11,8 +11,14 @@ npm run build    # static site in dist/
 npm run check:links   # after a build: broken internal links fail, external ones warn
 npm run check:jsonld # after a build: every post has Article JSON-LD, home and About have Person
 npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post
+npm run check:posts  # after a build: front matter, alt text, links, personal data, canonical link and OG image of every post
+npm run test:scripts  # tests of scripts/check-posts.mjs
 npm run check:llms    # after a build: dist/llms.txt lists every published post, and each post has its /blog/<slug>.md
 ```
+
+## Article PRs
+
+A PR that touches a post (`src/content/blog/*.md`, not `_template.md`) gets the article checklist added to its description automatically (`.github/workflows/article-checklist.yml`; the text is `.github/PULL_REQUEST_TEMPLATE/article.md`, also available with `?template=article.md`). The `checklist` check stays red until every box is ticked: those are the things a script cannot judge (does the preview read well, do the links say what the text says, is anything private in it). `npm run check:posts` in the build job covers the rest: front matter, kebab-case tags and file name, alt text, `http://` links, emails, phone numbers, home paths and private addresses, the canonical link and the OG image of each published post. Article PRs merge only on Andrey's yes.
 
 ## For agents
 
