@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { getPosts } from '../../data/posts';
 import TagList from '../../components/TagList.astro';
 import { formatDate, formatTime } from '../../lib/dates';
+import { articleLd, personLd } from '../../lib/jsonld';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -15,7 +16,7 @@ const { Content } = await render(post);
 const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean).join(', ');
 ---
 
-<Base title={post.data.title} description={post.data.description} type="article" image={`/og/${post.id}.png`} markdown={`/blog/${post.id}.md`}>
+<Base title={post.data.title} description={post.data.description} type="article" image={`/og/${post.id}.png`} markdown={`/blog/${post.id}.md`} jsonLd={[articleLd(post), personLd()]}>
   <article class="prose">
     <h1>{post.data.title}</h1>
     <p class="muted mono">

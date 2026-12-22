@@ -2,9 +2,10 @@
 import Base from '../layouts/Base.astro';
 import { EXPERIENCE, STRENGTHS, STACK } from '../data/experience';
 import { LINKS } from '../data/site';
+import { personLd } from '../lib/jsonld';
 ---
 
-<Base title="About" description="Andrey Petrov's experience, strengths and the tools he works with.">
+<Base jsonLd={personLd()} title="About" description="Andrey Petrov's experience, strengths and the tools he works with.">
   <h1>About</h1>
   <p>
     I'm a software engineer who likes systems that quietly do their job. Most of my career has been on the backend:

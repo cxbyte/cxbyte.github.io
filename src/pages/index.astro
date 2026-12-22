@@ -5,12 +5,13 @@ import PostList from '../components/PostList.astro';
 import { FEATURED } from '../data/projects';
 import { LINKS } from '../data/site';
 import { getPosts } from '../data/posts';
+import { personLd } from '../lib/jsonld';
 
 const posts = (await getPosts()).slice(0, 3);
 const featured = FEATURED.slice(0, 3);
 ---
 
-<Base>
+<Base jsonLd={personLd()}>
   <section class="hero">
     <h1>Hi, I'm Andrey.</h1>
     <p class="lead">

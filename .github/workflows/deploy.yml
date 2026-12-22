@@ -34,6 +34,8 @@ jobs:
       - run: npm run check:links
       # llms.txt must exist and list every published post (#50).
       - run: npm run check:llms
+      # Article and Person JSON-LD must be present and well formed (#52).
+      - run: npm run check:jsonld
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
