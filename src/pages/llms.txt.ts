@@ -38,7 +38,7 @@ export const GET: APIRoute = async () => {
     '',
     ...posts.map((p) => {
       const date = p.data.pubDate.toISOString().slice(0, 10);
-      return `- [${p.data.title}](${abs(`/blog/${p.id}/`)}): ${oneLine(p.data.description)} (${date})`;
+      return `- [${p.data.title}](${abs(`/blog/${p.id}/`)}): ${oneLine(p.data.description)} (${date}) · [Markdown](${abs(`/blog/${p.id}.md`)})`;
     }),
     '',
     '## Projects',

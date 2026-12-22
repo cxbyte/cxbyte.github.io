@@ -38,6 +38,21 @@ for (const name of await readdir(dir)) {
   published++;
   const slug = name.replace(/\.(md|mdx)$/, '');
   if (!text.includes(`](${origin}/blog/${slug}/)`)) errors.push(`post ${slug} is not listed`);
+  if (!text.includes(`](${origin}/blog/${slug}.md)`)) errors.push(`post ${slug} has no Markdown link`);
+  // The Markdown version (#51): built next to the page, starts with the title, no front matter, linked from the page.
+  try {
+    const md = await readFile(path.join(dist, 'blog', `${slug}.md`), 'utf8');
+    if (!/^# \S/.test(md)) errors.push(`blog/${slug}.md must start with an H1`);
+    if (/^---\n/.test(md) || /^draft:|^pubDate:/m.test(md)) errors.push(`blog/${slug}.md still has front matter`);
+  } catch {
+    errors.push(`blog/${slug}.md was not built`);
+  }
+  try {
+    const html = await readFile(path.join(dist, 'blog', slug, 'index.html'), 'utf8');
+    if (!html.includes(`rel="alternate" type="text/markdown" href="/blog/${slug}.md"`)) errors.push(`blog/${slug}/ has no rel=alternate link to its Markdown`);
+  } catch {
+    errors.push(`blog/${slug}/index.html was not built`);
+  }
 }
 if (published === 0) errors.push('no published posts found: the check cannot prove anything');
 

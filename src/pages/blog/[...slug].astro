@@ -15,7 +15,7 @@ const { Content } = await render(post);
 const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean).join(', ');
 ---
 
-<Base title={post.data.title} description={post.data.description} type="article" image={`/og/${post.id}.png`}>
+<Base title={post.data.title} description={post.data.description} type="article" image={`/og/${post.id}.png`} markdown={`/blog/${post.id}.md`}>
   <article class="prose">
     <h1>{post.data.title}</h1>
     <p class="muted mono">
@@ -24,5 +24,6 @@ const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean)
     </p>
     <Content />
     <TagList tags={post.data.tags} />
+    <p class="muted mono"><a href={`/blog/${post.id}.md`} rel="alternate" type="text/markdown">Markdown version</a></p>
   </article>
 </Base>
