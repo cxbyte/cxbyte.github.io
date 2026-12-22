@@ -1,0 +1,26 @@
+name: PR review
+
+# Key-free review before merge, same as cxbyte/avatar, cxbyte/mcp-hub and cxbyte/business-wizard
+# (cxbyte/avatar#113): a missing linked issue or a secret in added lines fails the check; a large diff only warns.
+# The model review runs in the Claude Code session that made the PR (skill project-task-flow, section 5).
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Review the PR
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: bash .github/scripts/pr-review.sh
