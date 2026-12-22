@@ -1,0 +1,37 @@
+name: Post-merge check
+
+# After "Deploy to GitHub Pages" finished on a push to master: one result comment on the merged PR, and a post-merge-failed
+# issue when main broke (cxbyte/avatar#135; rules: cxbyte/avatar rules/post-merge.md). The revert itself is done by a Claude thread
+# (cxbyte/avatar#136), because a PR opened with this workflow's token would not run CI. No secrets: only the workflow token.
+on:
+  workflow_run:
+    workflows: ["Deploy to GitHub Pages"]
+    types: [completed]
+    branches: [master]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  actions: read
+
+jobs:
+  report:
+    if: github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Report the result on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          KIND: site
+        # Exit 1 means "main is broken": the issue and comment are the signal, so this job stays green.
+        run: python3 .github/scripts/post-merge.py report "$GITHUB_REPOSITORY" || [ $? -eq 1 ]
