@@ -1,0 +1,11 @@
+{
+  "name": "cxbyte-blog-mcp",
+  "version": "0.1.0",
+  "description": "Read-only MCP server for the public cxbyte.com blog: search posts, get a post by slug.",
+  "private": true,
+  "type": "module",
+  "bin": { "cxbyte-blog-mcp": "server.mjs" },
+  "scripts": { "start": "node server.mjs", "test": "node --test \"test/*.test.mjs\"" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.3", "zod": "^3.25.0" }
+}
