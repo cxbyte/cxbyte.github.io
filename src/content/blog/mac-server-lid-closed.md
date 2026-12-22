@@ -1,7 +1,7 @@
 ---
 title: "A MacBook as an always-on Claude Code server, with the lid closed"
 description: "My personal MacBook runs Claude Code sessions all day with its lid shut. Amphetamine keeps it awake, a small script drives Amphetamine, and a mix of launchd, pmset and Claude routines runs the daily cycle. Here is how it works and the two things that bit me: a macOS permission that disappears after an upgrade, and a stop command that puts the whole server to sleep."
-pubDate: 2026-12-22T10:00:00-08:00
+pubDate: 2026-12-22T09:07:54-08:00
 tags: [macos, claude-code, automation, launchd, ai-agents]
 draft: false
 ---
