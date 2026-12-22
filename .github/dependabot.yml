@@ -1,0 +1,19 @@
+# Dependency updates as small weekly PRs (#25). Minor and patch updates come grouped in one PR per ecosystem;
+# a major update gets its own PR. Dependabot PRs build the site in CI like any other PR.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
