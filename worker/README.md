@@ -13,5 +13,8 @@ in `../mcp`. Design: epic #64 (`decisions/designs/cxbyte.github.io-64-blog-mcp-e
 npm test --prefix worker     # fake site, no network, no dependencies
 ```
 
-**Not deployed.** Nothing here runs `wrangler deploy`. The host (`blog-mcp.cxbyte.com`), the rate-limit rule
-(60 requests a minute per IP) and the deploy workflow with a Workers-only token come with #67.
+**Deploy (#67).** Only by hand: Actions → "Deploy blog MCP Worker" → Run workflow → type `deploy`
+(`.github/workflows/deploy-worker.yml`, `workflow_dispatch` only). It runs the tests, then `wrangler deploy` with the
+repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then checks `tools/list` at
+`https://blog-mcp.cxbyte.com/mcp`. The host comes from `routes` in `wrangler.toml` (a Workers custom domain).
+Step by step for Andrey (token permissions, where the secrets go, the rate-limit rule, rollback): [DEPLOY.md](DEPLOY.md).

@@ -1,8 +1,12 @@
-# Cloudflare Worker for the public, read-only blog MCP endpoint (#66).
-# Not deployed from this repo yet: no `wrangler deploy` runs anywhere until the deploy step (#67).
+# Cloudflare Worker for the public, read-only blog MCP endpoint (#66, #67).
+# Deployed only by the manual workflow .github/workflows/deploy-worker.yml, after Andrey's go-ahead.
 # No vars, no secrets, no bindings on purpose; a test fails if the Worker reads an env binding.
+# The account id is not written here: the workflow passes it as the secret CLOUDFLARE_ACCOUNT_ID.
 name = "cxbyte-blog-mcp"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
 workers_dev = false
-# The route and custom domain (blog-mcp.cxbyte.com) are added at the deploy step (#67), by Andrey.
+
+# A custom domain makes Cloudflare create the DNS record and certificate for the host on the first deploy.
+# Removing it (or the Worker) takes the endpoint down at once; see worker/README.md, "Rollback".
+routes = [{ pattern = "blog-mcp.cxbyte.com", custom_domain = true }]

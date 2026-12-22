@@ -148,5 +148,19 @@ test('the Worker reads no env binding, no secret, and logs nothing', () => {
   assert.doesNotMatch(src, /console\./);
   assert.equal(typeof worker.fetch, 'function');
   const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
-  assert.doesNotMatch(toml, /^\s*(\[vars\]|\[\[(kv|d1|r2)|account_id|routes?\s*=)/m);
+  assert.doesNotMatch(toml, /^\s*(\[vars\]|\[\[(kv|d1|r2)|account_id)/m);
+  // The only route is the custom domain of the endpoint (#67).
+  assert.match(toml, /^routes = \[\{ pattern = "blog-mcp\.cxbyte\.com", custom_domain = true \}\]$/m);
+  assert.equal((toml.match(/pattern\s*=/g) ?? []).length, 1);
+});
+
+test('the deploy workflow is manual only and reads exactly the two Cloudflare secrets', () => {
+  const wf = readFileSync(new URL('../../.github/workflows/deploy-worker.yml', import.meta.url), 'utf8');
+  const on = wf.match(/^on:\n([\s\S]*?)^permissions:/m)[1];
+  assert.match(on, /^  workflow_dispatch:/m);
+  assert.doesNotMatch(on, /^  (push|pull_request|schedule|workflow_run|release)\b/m);
+  const secrets = [...new Set([...wf.matchAll(/secrets\.([A-Z_]+)/g)].map((m) => m[1]))].sort();
+  assert.deepEqual(secrets, ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']);
+  assert.match(wf, /inputs\.confirm == 'deploy'/);
+  assert.match(wf, /wrangler@\d+\.\d+\.\d+ deploy/); // pinned version
 });
