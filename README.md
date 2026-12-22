@@ -8,6 +8,7 @@ Personal site of Andrey Petrov, built with [Astro](https://astro.build) and depl
 npm install
 npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
+npm run check:links   # after a build: broken internal links fail, external ones warn
 ```
 
 ## Where things live
@@ -30,6 +31,6 @@ To cross-post to Medium, use **Import a story** with the post URL: Medium sets t
 
 ## Deploy
 
-Pull requests only build the site. Every push to `master` builds and deploys it with GitHub Actions (`.github/workflows/deploy.yml`).
+Pull requests only build the site and check its links (`scripts/check-links.mjs`). Every push to `master` builds and deploys it with GitHub Actions (`.github/workflows/deploy.yml`).
 In the repository settings, **Pages → Build and deployment → Source** must be set to **GitHub Actions**.
 The custom domain comes from `public/CNAME`.
