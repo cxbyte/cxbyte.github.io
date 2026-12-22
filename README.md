@@ -14,6 +14,10 @@ npm run check:feeds  # after a build: rss.xml and feed.json carry the full text 
 npm run check:llms    # after a build: dist/llms.txt lists every published post, and each post has its /blog/<slug>.md
 ```
 
+## For agents
+
+`/llms.txt`, `/feed.json` (full text), `/rss.xml` and `/blog/<slug>.md` are machine-readable. A read-only MCP server for the blog lives in [`mcp/`](mcp/README.md).
+
 ## Where things live
 
 | What | File |
