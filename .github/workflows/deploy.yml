@@ -32,7 +32,7 @@ jobs:
       - run: npm run build
       # Broken internal links fail the build; external links only warn (#23).
       - run: npm run check:links
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
           path: dist
