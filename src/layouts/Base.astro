@@ -31,6 +31,7 @@ const ogImage = new URL(image, Astro.site);
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={`${SITE.name} — Blog`} href="/rss.xml" />
+    <link rel="alternate" type="application/feed+json" title={`${SITE.name} — Blog (JSON Feed)`} href="/feed.json" />
     {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content={type} />

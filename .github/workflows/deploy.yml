@@ -36,6 +36,8 @@ jobs:
       - run: npm run check:llms
       # Article and Person JSON-LD must be present and well formed (#52).
       - run: npm run check:jsonld
+      # RSS and JSON Feed carry the full text of every post (#53).
+      - run: npm run check:feeds
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
