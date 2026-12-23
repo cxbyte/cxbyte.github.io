@@ -6,6 +6,7 @@
     .small { font-size: 13px; fill: #57606a; }
     path { stroke: #57606a; stroke-width: 1.5; fill: none; marker-end: url(#a); }
   </style>
+  <rect width="720" height="200" rx="8" style="fill:#ffffff;stroke:none" />
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0 0 L10 5 L0 10 z" style="fill:#57606a;stroke:none" />
