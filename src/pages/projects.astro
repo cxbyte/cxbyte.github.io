@@ -6,8 +6,11 @@ import { caseStudyPath, getCaseStudies } from '../data/case-studies';
 
 const cases = await getCaseStudies();
 // A project card links to its case study when one has `project` set to the card's page id.
-const caseOf = (page?: string) => {
-  const c = page ? cases.find((x) => x.data.project && `/projects/${x.data.project}/` === page) : undefined;
+// A card with no project page names its case study directly (caseStudy).
+const caseOf = (page?: string, id?: string) => {
+  const c = id
+    ? cases.find((x) => x.id === id)
+    : page ? cases.find((x) => x.data.project && `/projects/${x.data.project}/` === page) : undefined;
   return c ? caseStudyPath(c.id) : undefined;
 };
 ---
@@ -17,7 +20,7 @@ const caseOf = (page?: string) => {
   <p class="muted">What I'm building now, and some older open source work.{cases.length > 0 && <> Longer write-ups are in <a href="/case-studies/">Case studies</a>.</>}</p>
 
   <h2>Now</h2>
-  <div class="grid">{FEATURED.map((p) => <ProjectCard project={p} caseStudy={caseOf(p.page)} />)}</div>
+  <div class="grid">{FEATURED.map((p) => <ProjectCard project={p} caseStudy={caseOf(p.page, p.caseStudy)} />)}</div>
 
   <h2>Open source</h2>
   <div class="grid two">{OPEN_SOURCE.map((p) => <ProjectCard project={p} />)}</div>
