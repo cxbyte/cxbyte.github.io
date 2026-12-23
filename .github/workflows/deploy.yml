@@ -114,6 +114,7 @@ jobs:
         with:
           name: visual
           path: .visual
+          include-hidden-files: true # .visual itself starts with a dot, which upload-artifact skips by default
           if-no-files-found: warn
           retention-days: 14
       - if: always() && steps.upload.outputs.artifact-url
