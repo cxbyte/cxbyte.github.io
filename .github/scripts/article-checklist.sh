@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Article PR checklist (cxbyte/cxbyte.github.io#41).
-# 1. Skips PRs that touch no post (only the _template.md, or files that are not posts).
+# 1. Skips PRs that touch no post or case study (#81) (only templates, or files that are neither).
 # 2. Adds the checklist to the PR description when its marker is missing.
 # 3. Fails while a "- [ ]" box after the marker is unticked.
 # Env: GH_TOKEN, BASE_REF, PR_NUMBER. Needs the full history (checkout fetch-depth: 0).
@@ -10,12 +10,12 @@ marker='<!-- article-checklist -->'
 template='.github/PULL_REQUEST_TEMPLATE/article.md'
 base="origin/${BASE_REF:?BASE_REF is not set}"
 
-posts=$(git diff --name-only "$base"...HEAD -- 'src/content/blog/' | grep -Ev '/_[^/]*$' || true)
+posts=$(git diff --name-only "$base"...HEAD -- 'src/content/blog/' 'src/content/case-studies/' | grep -Ev '/_[^/]*(/|$)' || true)
 if [[ -z "$posts" ]]; then
   echo "No post is touched (only the template or non-post files): nothing to check."
   exit 0
 fi
-echo "Posts in this PR:"; echo "$posts"
+echo "Posts and case studies in this PR:"; echo "$posts"
 
 body=$(gh pr view "${PR_NUMBER:?}" --json body -q .body)
 if ! grep -qF "$marker" <<<"$body"; then

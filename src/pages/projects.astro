@@ -2,14 +2,22 @@
 import Base from '../layouts/Base.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import { FEATURED, OPEN_SOURCE } from '../data/projects';
+import { caseStudyPath, getCaseStudies } from '../data/case-studies';
+
+const cases = await getCaseStudies();
+// A project card links to its case study when one has `project` set to the card's page id.
+const caseOf = (page?: string) => {
+  const c = page ? cases.find((x) => x.data.project && `/projects/${x.data.project}/` === page) : undefined;
+  return c ? caseStudyPath(c.id) : undefined;
+};
 ---
 
 <Base title="Projects" description="Things Andrey Petrov is building: an MCP hub, a personal AI agent, business automation and more.">
   <h1>Projects</h1>
-  <p class="muted">What I'm building now, and some older open source work.</p>
+  <p class="muted">What I'm building now, and some older open source work.{cases.length > 0 && <> Longer write-ups are in <a href="/case-studies/">Case studies</a>.</>}</p>
 
   <h2>Now</h2>
-  <div class="grid">{FEATURED.map((p) => <ProjectCard project={p} />)}</div>
+  <div class="grid">{FEATURED.map((p) => <ProjectCard project={p} caseStudy={caseOf(p.page)} />)}</div>
 
   <h2>Open source</h2>
   <div class="grid two">{OPEN_SOURCE.map((p) => <ProjectCard project={p} />)}</div>

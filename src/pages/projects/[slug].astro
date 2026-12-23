@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { caseStudyOf, caseStudyPath } from '../../data/case-studies';
 
 export async function getStaticPaths() {
   const projects = await getCollection('projects');
@@ -10,6 +11,7 @@ export async function getStaticPaths() {
 const { project } = Astro.props;
 const { Content } = await render(project);
 const { title, tagline, status, stack, posts } = project.data;
+const caseStudy = await caseStudyOf(project.id);
 ---
 
 <Base title={title} description={`${title}: ${tagline}. A project by Andrey Petrov.`}>
@@ -17,6 +19,7 @@ const { title, tagline, status, stack, posts } = project.data;
     <p class="muted"><a href="/projects/">← All projects</a></p>
     <h1>{title}</h1>
     <p class="lead">{tagline} <span class={`status status-${status.toLowerCase()}`}>{status}</span></p>
+    {caseStudy && <p class="muted">The full story, with a diagram: <a href={caseStudyPath(caseStudy.id)}>{caseStudy.data.title}</a>.</p>}
     <Content />
     {stack.length > 0 && (
       <>

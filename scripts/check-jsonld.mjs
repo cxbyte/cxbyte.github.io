@@ -1,5 +1,5 @@
 // Check the JSON-LD in dist (cxbyte/cxbyte.github.io#52, #74). Offline only, no external validator.
-// Every published post must embed an Article and the Person it names; the home page and About must embed the
+// Every published post and every built case study (#81) must embed an Article and the Person it names; the home page and About must embed the
 // Person. Beyond presence the rules are (README, "JSON-LD checks"):
 //  - every block is valid JSON with @context https://schema.org; no page repeats a block or a @type;
 //  - Person: @id, name, url, jobTitle, sameAs (a list of absolute https URLs, no repeats); @id and url on the site
@@ -67,7 +67,7 @@ export function checkPerson(where, p) {
   return errors;
 }
 
-export function checkArticle(where, a, slug, person) {
+export function checkArticle(where, a, slug, person, section = 'blog') {
   const errors = [];
   for (const k of ['headline', 'description', 'datePublished', 'dateModified', 'url', 'image', 'inLanguage']) if (!text(a[k])) errors.push(`${where}: Article lacks ${k}`);
   for (const k of ['datePublished', 'dateModified']) {
@@ -76,7 +76,7 @@ export function checkArticle(where, a, slug, person) {
   if (ISO.test(a.datePublished ?? '') && ISO.test(a.dateModified ?? '') && Date.parse(a.dateModified) < Date.parse(a.datePublished)) {
     errors.push(`${where}: dateModified is before datePublished`);
   }
-  if (a.url !== `${ORIGIN}/blog/${slug}/`) errors.push(`${where}: Article url is ${a.url}`);
+  if (a.url !== `${ORIGIN}/${section}/${slug}/`) errors.push(`${where}: Article url is ${a.url}`);
   if (a.mainEntityOfPage?.['@id'] !== a.url) errors.push(`${where}: mainEntityOfPage must be the canonical URL`);
   if (text(a.image) && !onSite(a.image)) errors.push(`${where}: Article image ${a.image} is not on ${ORIGIN}`);
   const au = a.author;
@@ -150,12 +150,34 @@ async function main() {
     if (a.publisher !== undefined) publishers.push({ where, publisher: a.publisher });
   }
   if (posts === 0) errors.push('no published posts found: the check cannot prove anything');
+  // Case studies (#81): a published one must be built; every built one (drafts too, in the preview build) is checked.
+  const caseDir = path.resolve('src/content/case-studies');
+  let cases = 0;
+  const { existsSync } = await import('node:fs');
+  for (const name of await readdir(caseDir).catch(() => [])) {
+    if (!name.endsWith('.md')) continue;
+    const src = await readFile(path.join(caseDir, name), 'utf8');
+    const draft = !/^draft:\s*false\s*$/m.test(src.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '');
+    const slug = name.replace(/\.md$/, '');
+    const where = `case-studies/${slug}/index.html`;
+    if (draft && !existsSync(path.join(dist, where))) continue;
+    const list = await load(where);
+    cases++;
+    const a = list.find((b) => b['@type'] === 'Article');
+    if (!a) {
+      errors.push(`${where}: no Article block`);
+      continue;
+    }
+    const p = personOf(where, list);
+    errors.push(...checkArticle(where, a, slug, p, 'case-studies'));
+    if (a.publisher !== undefined) publishers.push({ where, publisher: a.publisher });
+  }
   errors.push(...checkConsistency(persons, publishers));
   if (errors.length) {
     console.error('JSON-LD check failed:\n- ' + errors.join('\n- '));
     process.exit(1);
   }
-  console.log(`JSON-LD ok: ${posts} posts with Article, Person on home and About`);
+  console.log(`JSON-LD ok: ${posts} posts and ${cases} case studies with Article, Person on home and About`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

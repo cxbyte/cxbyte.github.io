@@ -1,0 +1,33 @@
+---
+import Base from '../../layouts/Base.astro';
+import { caseStudyPath, getCaseStudies } from '../../data/case-studies';
+
+// The list of case studies at /case-studies/ (#81). The page is built only once there is at least one case
+// study to show, so the deployed site has no empty section; the preview build (drafts included) always has it.
+export async function getStaticPaths() {
+  const cases = await getCaseStudies();
+  return cases.length > 0 ? [{ params: { index: undefined }, props: { cases } }] : [];
+}
+
+const { cases } = Astro.props;
+---
+
+<Base title="Case studies" description="Case studies by Andrey Petrov: the problem, how it works, the approach and the result for each project.">
+  <h1>Case studies</h1>
+  <p class="muted">Longer write-ups of my projects: the problem, a diagram of how it works, the decisions behind it and what came of it. Shorter overviews are on <a href="/projects/">Projects</a>.</p>
+  <ul class="cases">
+    {cases.map((c) => (
+      <li>
+        <h2><a href={caseStudyPath(c.id)}>{c.data.title}</a></h2>
+        <p>{c.data.description}</p>
+        {c.data.stack.length > 0 && <ul class="tags">{c.data.stack.map((t) => <li>{t}</li>)}</ul>}
+      </li>
+    ))}
+  </ul>
+</Base>
+
+<style>
+  .cases { list-style: none; padding: 0; display: grid; gap: 1.75rem; }
+  .cases h2 { font-size: 1.2rem; margin: 0 0 0.35rem; }
+  .cases p { margin: 0 0 0.5rem; }
+</style>

@@ -53,6 +53,15 @@ jobs:
       # Every post: front matter, alt text, link hygiene, personal data, canonical link and OG image (#41).
       - run: npm run test:scripts
       - run: npm run check:posts
+      # Case studies (#81): structure (Problem, How it works with a diagram, Approach, Result, links), the post rules,
+      # the built page. Then a second build with drafts (dist-preview/, never uploaded) checks the template like a
+      # published case study: the same script, OG, JSON-LD and internal links.
+      - run: npm run check:case-studies
+      - run: npm run build:preview
+      - run: npm run check:case-studies -- dist-preview --preview
+      - run: node scripts/check-og.mjs dist-preview
+      - run: node scripts/check-jsonld.mjs dist-preview
+      - run: node scripts/check-links.mjs dist-preview --no-external
       # Every shared page has a valid OG image (1200x630, PNG or JPEG, light) and its title fits it (#73).
       - run: npm run check:og
       # Speed and accessibility budget: median Lighthouse score of home, blog list, one post and search results (#26, #48). Runs on PRs too.
