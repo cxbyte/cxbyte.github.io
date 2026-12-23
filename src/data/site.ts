@@ -18,5 +18,6 @@ export const NAV = [
   { href: '/', label: 'Home' },
   { href: '/about/', label: 'About' },
   { href: '/projects/', label: 'Projects' },
+  { href: '/case-studies/', label: 'Case studies' }, // #80: the list exists once a case study is published
   { href: '/blog/', label: 'Blog' },
 ];
