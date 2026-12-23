@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PNG } from 'pngjs';
-import { DEFAULT_COMPARE, compareDirs, comparePngs, failed, reportLines, validateCompare } from './visual-compare.mjs';
+import { DEFAULT_COMPARE, compareDirs, compareGalleryHtml, comparePngs, failed, reportLines, summaryMarkdown, validateCompare } from './visual-compare.mjs';
 
 // A white WxH PNG; paint(x, y) may return [r, g, b] to colour a pixel.
 function png(width, height, paint = () => null) {
@@ -107,4 +107,34 @@ test('compare settings are validated', () => {
   assert.deepEqual(validateCompare(DEFAULT_COMPARE), []);
   assert.match(validateCompare({ maxDiffRatio: 1, pixelThreshold: 0.1 }).join(), /maxDiffRatio/);
   assert.match(validateCompare({ maxDiffRatio: 0.001, pixelThreshold: 2 }).join(), /pixelThreshold/);
+});
+
+const sample = [
+  { file: 'home-phone-light.png', status: 'same', ratio: 0, diffPixels: 0 },
+  { file: 'blog-phone-light.png', status: 'noise', ratio: 0.0001, diffPixels: 1 },
+  { file: 'post-phone-light.png', status: 'changed', ratio: 0.16, diffPixels: 1600, sizeA: '390x900', sizeB: '390x950' },
+  { file: 'cv-phone-light.png', status: 'added' },
+  { file: 'about-phone-light.png', status: 'removed' },
+];
+
+test('job summary: a headline, the counts and one row per page that is not identical', () => {
+  const md = summaryMarkdown(sample);
+  assert.match(md, /^### Visual check: 1 page changed\n/);
+  assert.match(md, /1 identical, 1 within 0\.10% of pixels, 1 changed, 1 added, 1 removed\./);
+  assert.match(md, /\| `post-phone-light\.png` \| changed \| 16\.000% \| 390x900 → 390x950 \|/);
+  assert.match(md, /\| `cv-phone-light\.png` \| added \(PR only\) \|/);
+  assert.match(md, /\| `about-phone-light\.png` \| removed \(master only\) \|/);
+  assert.doesNotMatch(md, /home-phone-light/);
+  assert.equal(summaryMarkdown([sample[0]]), '### Visual check: no layout change\n\n1 identical, 0 within 0.10% of pixels, 0 changed, 0 added, 0 removed.\n');
+});
+
+test('compare gallery: master, PR and diff side by side, nothing for identical pages', () => {
+  const html = compareGalleryHtml(sample, '../before', '../after');
+  assert.match(html, /src="\.\.\/before\/post-phone-light\.png"/);
+  assert.match(html, /src="\.\.\/after\/post-phone-light\.png"/);
+  assert.match(html, /src="post-phone-light\.diff\.png"/);
+  assert.match(html, /cv-phone-light\.png: added \(PR only\)[\s\S]*not on master/);
+  assert.match(html, /about-phone-light\.png: removed \(master only\)[\s\S]*not in the PR/);
+  assert.doesNotMatch(html, /home-phone-light/);
+  assert.match(compareGalleryHtml([sample[0]], 'a', 'b'), /Every screenshot is identical/);
 });

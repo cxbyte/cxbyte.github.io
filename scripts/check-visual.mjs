@@ -5,16 +5,21 @@
 // Needs Playwright's Chromium (`npx playwright install chromium --only-shell`); CI installs it (.github/workflows/visual.yml).
 //
 // Usage:
-//   node scripts/check-visual.mjs [dist] [--out DIR]   screenshots into DIR (default .visual/screenshots)
+//   node scripts/check-visual.mjs [dist] [--out DIR] [--allow-missing]
+//                                         screenshots into DIR (default .visual/screenshots); a page that does not
+//                                         answer 200 fails the run, or with --allow-missing is skipped (used for the
+//                                         master side of the compare, which may lack a page the PR adds)
 //   node scripts/check-visual.mjs --same DIR_A DIR_B   exit 1 unless both folders hold byte-identical PNGs
-//   node scripts/check-visual.mjs --compare BASE HEAD [--diff DIR]
+//   node scripts/check-visual.mjs --compare BASE HEAD [--diff DIR] [--summary FILE]
 //                                         compare two runs with pixelmatch (#88, scripts/visual-compare.mjs): exit 1
-//                                         when a page changed, writes <name>.diff.png into DIR (default .visual/diff)
+//                                         when a page changed, writes <name>.diff.png and index.html (master, PR and
+//                                         diff side by side) into DIR (default .visual/diff); with --summary, appends
+//                                         a Markdown table of the pages that differ to FILE (#89, the job summary)
 // One PNG per shot, named <page>-<viewport>-<scheme>.png.
-import { readFile, readdir, mkdir, rm, writeFile } from 'node:fs/promises';
+import { appendFile, readFile, readdir, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { staticServer } from './check-lighthouse.mjs';
-import { DEFAULT_COMPARE, compareDirs, failed, reportLines, validateCompare } from './visual-compare.mjs';
+import { DEFAULT_COMPARE, compareDirs, compareGalleryHtml, failed, reportLines, summaryMarkdown, validateCompare } from './visual-compare.mjs';
 
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SCHEMES = ['light', 'dark'];
@@ -78,7 +83,7 @@ export function galleryHtml(shots) {
 <h1>cxbyte.com screenshots</h1><main>${items.join('\n')}</main>\n`;
 }
 
-async function capture(dist, out, config) {
+async function capture(dist, out, config, { allowMissing = false } = {}) {
   let chromium;
   try {
     ({ chromium } = await import('playwright'));
@@ -91,6 +96,7 @@ async function capture(dist, out, config) {
   const base = `http://127.0.0.1:${server.address().port}`;
   const shots = shotList(config);
   const failures = [];
+  const taken = [];
   // Clear only earlier screenshots and the gallery, never the folder itself.
   await mkdir(out, { recursive: true });
   for (const f of await readdir(out)) if (f.endsWith('.png') || f === 'index.html') await rm(path.join(out, f));
@@ -119,7 +125,9 @@ async function capture(dist, out, config) {
         for (const s of shots.filter((x) => x.viewport === viewport && x.scheme === scheme)) {
           const res = await page.goto(base + s.path, { waitUntil: 'networkidle' });
           if (!res || res.status() !== 200) {
-            failures.push(`${s.path}: HTTP ${res?.status() ?? 'no response'}`);
+            const why = `${s.path}: HTTP ${res?.status() ?? 'no response'}`;
+            if (allowMissing) console.log(`skip ${s.file} (${why})`);
+            else failures.push(why);
             continue;
           }
           await page.evaluate(async () => {
@@ -128,6 +136,7 @@ async function capture(dist, out, config) {
             await document.fonts.ready;
           });
           await page.screenshot({ path: path.join(out, s.file), fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' });
+          taken.push(s);
           console.log(`ok   ${s.file}`);
         }
         await context.close();
@@ -137,12 +146,12 @@ async function capture(dist, out, config) {
     await browser.close();
     server.close();
   }
-  await writeFile(path.join(out, 'index.html'), galleryHtml(shots));
+  await writeFile(path.join(out, 'index.html'), galleryHtml(taken));
   if (failures.length) {
     for (const f of failures) console.log(process.env.GITHUB_ACTIONS === 'true' ? `::error::Visual check: ${f}` : `error: ${f}`);
     process.exit(1);
   }
-  console.log(`visual ok: ${shots.length - failures.length} screenshots in ${out}`);
+  console.log(`visual ok: ${taken.length} of ${shots.length} screenshots in ${out}`);
 }
 
 async function loadConfig() {
@@ -155,16 +164,29 @@ async function loadConfig() {
   return config;
 }
 
+// Takes "--name VALUE" out of args: undefined when absent, null when the value is missing.
+function option(args, name) {
+  const at = args.indexOf(name);
+  if (at < 0) return undefined;
+  const value = args[at + 1];
+  args.splice(at, 2);
+  return value && !value.startsWith('-') ? value : null;
+}
+
 async function compare(args) {
-  const diffAt = args.indexOf('--diff');
-  const diffDir = diffAt >= 0 ? args[diffAt + 1] : '.visual/diff';
-  if (diffAt >= 0) args.splice(diffAt, 2);
-  if (args.length !== 3 || !diffDir || diffDir.startsWith('-')) {
-    console.error('usage: check-visual.mjs --compare BASE_DIR HEAD_DIR [--diff DIR]');
+  const diffOpt = option(args, '--diff');
+  const summary = option(args, '--summary');
+  const diffDir = diffOpt === undefined ? '.visual/diff' : diffOpt;
+  if (args.length !== 3 || !diffDir || summary === null) {
+    console.error('usage: check-visual.mjs --compare BASE_DIR HEAD_DIR [--diff DIR] [--summary FILE]');
     process.exit(2);
   }
   const opts = (await loadConfig()).compare ?? DEFAULT_COMPARE;
-  const results = await compareDirs(args[1], args[2], opts, path.resolve(diffDir));
+  const diffAbs = path.resolve(diffDir);
+  const results = await compareDirs(args[1], args[2], opts, diffAbs);
+  const rel = (d) => path.relative(diffAbs, path.resolve(d)).split(path.sep).join('/');
+  await writeFile(path.join(diffAbs, 'index.html'), compareGalleryHtml(results, rel(args[1]), rel(args[2])));
+  if (summary) await appendFile(summary, summaryMarkdown(results, opts));
   for (const line of reportLines(results)) console.log(line);
   const bad = failed(results);
   const gh = process.env.GITHUB_ACTIONS === 'true';
@@ -192,10 +214,12 @@ async function main() {
     console.log(`repeatable: ${r.same.length} screenshots byte-identical`);
     return;
   }
+  const allowAt = args.indexOf('--allow-missing');
+  if (allowAt >= 0) args.splice(allowAt, 1);
   const outAt = args.indexOf('--out');
   const outArg = outAt >= 0 ? args[outAt + 1] : '.visual/screenshots';
   if (!outArg || outArg.startsWith('-')) {
-    console.error('usage: check-visual.mjs [dist] [--out DIR]');
+    console.error('usage: check-visual.mjs [dist] [--out DIR] [--allow-missing]');
     process.exit(2);
   }
   const out = path.resolve(outArg);
@@ -205,7 +229,7 @@ async function main() {
     console.error('--out must be outside the built site');
     process.exit(2);
   }
-  await capture(dist, out, await loadConfig());
+  await capture(dist, out, await loadConfig(), { allowMissing: allowAt >= 0 });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

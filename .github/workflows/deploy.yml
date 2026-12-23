@@ -76,6 +76,56 @@ jobs:
         with:
           path: dist
 
+  # Visual check (#89, epic #86): screenshots of the key pages of master and of this PR, taken with the PR's script
+  # and settings (scripts/visual-pages.json), compared pair by pair with pixelmatch (#88). Red when a page changed
+  # (its size, or more than compare.maxDiffRatio of its pixels); a page on one side only is listed, not failed.
+  # Master, PR and diff images go to the run as the artifact `visual`, the table of differing pages to the job
+  # summary. Local builds served on localhost only; nothing is deployed.
+  visual:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git worktree add ../visual-base "origin/$BASE_REF"
+          cd ../visual-base
+          npm ci
+          npm run build
+      # The Chromium build that matches the pinned playwright in package.json, headless shell only.
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run check:visual -- ../visual-base/dist --out .visual/before --allow-missing
+      - run: npm run check:visual -- dist --out .visual/after
+      - run: npm run check:visual -- --compare .visual/before .visual/after --diff .visual/diff --summary "$GITHUB_STEP_SUMMARY"
+      - id: upload
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: visual
+          path: .visual
+          include-hidden-files: true # .visual itself starts with a dot, which upload-artifact skips by default
+          if-no-files-found: warn
+          retention-days: 14
+      - if: always() && steps.upload.outputs.artifact-url
+        env:
+          URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          {
+            echo
+            echo "[Download the screenshots](${URL}): \`before/\` (master), \`after/\` (this PR) and \`diff/\`; open \`diff/index.html\` to see master, PR and diff side by side."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     if: github.event_name != 'pull_request'
     needs: build
