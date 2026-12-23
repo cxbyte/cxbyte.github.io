@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" width="760" height="470" role="img" aria-label="Stages from intent to merge with a gate between each pair; three kinds of check; hooks in the session and a CI check enforce the gates" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 484" width="760" height="484" role="img" aria-label="Stages from intent to merge with a gate between each pair; three kinds of check; ordinary pull requests merge after green CI and review, the intent and anything public need my approval; hooks in the session and a CI check enforce the gates" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a8f98"/></marker>
   </defs>
-  <rect width="760" height="470" rx="12" fill="#ffffff"/>
+  <rect width="760" height="484" rx="12" fill="#ffffff"/>
   <text x="24" y="30" font-size="15" font-weight="600" fill="#1c1c1e">A stage can't start until the one before it is really done</text>
   <text x="24" y="50" font-size="11.5" fill="#5f6368">Each dark bar is a gate: the Definition of Done of one stage and the Definition of Ready of the next</text>
   <rect x="24" y="96" width="76" height="52" rx="6" fill="#fbe9ef" stroke="#c2255c"/>
@@ -26,7 +26,7 @@
   <rect x="564" y="96" width="76" height="52" rx="6" fill="#fdf3e7" stroke="#8a8f98"/>
   <text x="602.0" y="127" text-anchor="middle" fill="#1c1c1e">review</text>
   <rect x="643" y="82" width="8" height="80" rx="2" fill="#5f6368"/>
-  <rect x="654" y="96" width="76" height="52" rx="6" fill="#fbe9ef" stroke="#c2255c"/>
+  <rect x="654" y="96" width="76" height="52" rx="6" fill="#eaf5ec" stroke="#8a8f98"/>
   <text x="692.0" y="127" text-anchor="middle" fill="#1c1c1e">merge</text>
   <g fill="none" stroke="#8a8f98" stroke-width="1.25">
     <path d="M100 122H112" marker-end="url(#a)"/>
@@ -37,29 +37,30 @@
     <path d="M550 122H562" marker-end="url(#a)"/>
     <path d="M640 122H652" marker-end="url(#a)"/>
   </g>
-  <text x="24" y="182" font-size="11.5" fill="#5f6368">A feature takes every stage; a bug fix or a chore takes a short path.</text>
+  <text x="24" y="182" font-size="11.5" fill="#5f6368">A feature takes every stage; a bug fix or a chore takes a short path. An ordinary pull request merges</text>
+  <text x="24" y="198" font-size="11.5" fill="#5f6368">after green CI and review; my approval is needed for the intent and for anything public.</text>
 
-  <rect x="24" y="204" width="340" height="190" rx="8" fill="none" stroke="#8a8f98"/>
-  <text x="40" y="228" font-weight="600" fill="#1c1c1e">Three kinds of check</text>
-  <rect x="40" y="244" width="14" height="14" rx="3" fill="#eaf5ec" stroke="#8a8f98"/>
-  <text x="62" y="256" fill="#1c1c1e">auto: a file exists, the build, make test</text>
-  <text x="62" y="274" font-size="11.5" fill="#5f6368">blocks on failure</text>
-  <rect x="40" y="290" width="14" height="14" rx="3" fill="#fdf3e7" stroke="#8a8f98"/>
-  <text x="62" y="302" fill="#1c1c1e">reviewer: a separate subagent</text>
-  <text x="62" y="320" font-size="11.5" fill="#5f6368">that didn't write what it reviews</text>
-  <rect x="40" y="336" width="14" height="14" rx="3" fill="#fbe9ef" stroke="#c2255c"/>
-  <text x="62" y="348" fill="#1c1c1e">human: an approval from a named person</text>
-  <text x="62" y="366" font-size="11.5" fill="#5f6368">box color = the main check of a stage; white: not shown</text>
+  <rect x="24" y="218" width="340" height="190" rx="8" fill="none" stroke="#8a8f98"/>
+  <text x="40" y="242" font-weight="600" fill="#1c1c1e">Three kinds of check</text>
+  <rect x="40" y="258" width="14" height="14" rx="3" fill="#eaf5ec" stroke="#8a8f98"/>
+  <text x="62" y="270" fill="#1c1c1e">auto: a file exists, the build, make test</text>
+  <text x="62" y="288" font-size="11.5" fill="#5f6368">blocks on failure</text>
+  <rect x="40" y="304" width="14" height="14" rx="3" fill="#fdf3e7" stroke="#8a8f98"/>
+  <text x="62" y="316" fill="#1c1c1e">reviewer: a separate subagent</text>
+  <text x="62" y="334" font-size="11.5" fill="#5f6368">that didn't write what it reviews</text>
+  <rect x="40" y="350" width="14" height="14" rx="3" fill="#fbe9ef" stroke="#c2255c"/>
+  <text x="62" y="362" fill="#1c1c1e">human: an approval from a named person</text>
+  <text x="62" y="380" font-size="11.5" fill="#5f6368">box color = the main check of a stage; white: not shown</text>
 
-  <rect x="396" y="204" width="340" height="190" rx="8" fill="#f4f4f1" stroke="#8a8f98" stroke-dasharray="4 4"/>
-  <text x="412" y="228" font-weight="600" fill="#1c1c1e">Who enforces it</text>
-  <text x="412" y="256" fill="#1c1c1e">• a hook before a stage command runs</text>
-  <text x="424" y="274" font-size="11.5" fill="#5f6368">checks the Definition of Ready</text>
-  <text x="412" y="300" fill="#1c1c1e">• a hook when the session tries to stop</text>
-  <text x="424" y="318" font-size="11.5" fill="#5f6368">checks the Definition of Done, with a loop guard</text>
-  <text x="412" y="344" fill="#1c1c1e">• /flow check in CI on every pull request</text>
-  <text x="424" y="362" font-size="11.5" fill="#5f6368">state of each feature in its own flow.yaml</text>
+  <rect x="396" y="218" width="340" height="190" rx="8" fill="#f4f4f1" stroke="#8a8f98" stroke-dasharray="4 4"/>
+  <text x="412" y="242" font-weight="600" fill="#1c1c1e">Who enforces it</text>
+  <text x="412" y="270" fill="#1c1c1e">• a hook before a stage command runs</text>
+  <text x="424" y="288" font-size="11.5" fill="#5f6368">checks the Definition of Ready</text>
+  <text x="412" y="314" fill="#1c1c1e">• a hook when the session tries to stop</text>
+  <text x="424" y="332" font-size="11.5" fill="#5f6368">checks the Definition of Done, with a loop guard</text>
+  <text x="412" y="358" fill="#1c1c1e">• /flow check in CI on every pull request</text>
+  <text x="424" y="376" font-size="11.5" fill="#5f6368">state of each feature in its own flow.yaml</text>
 
-  <text x="24" y="430" fill="#1c1c1e">Stages and task types are YAML files; the hooks are generic.</text>
-  <text x="24" y="450" font-size="11.5" fill="#5f6368">The difference between stages lives in their YAML, not in the hooks.</text>
+  <text x="24" y="444" fill="#1c1c1e">Stages and task types are YAML files; the hooks are generic.</text>
+  <text x="24" y="464" font-size="11.5" fill="#5f6368">The difference between stages lives in their YAML, not in the hooks.</text>
 </svg>

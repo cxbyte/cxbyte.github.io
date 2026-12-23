@@ -21,7 +21,7 @@ The checks existed, but they were advisory. Each command looked at its Definitio
 
 ## How it works
 
-![Diagram: eight stages from intent to merge with a gate between each pair; checks are auto, reviewer or human; a hook before each stage command checks the Definition of Ready, a hook when the session tries to stop checks the Definition of Done, and a CI check runs on every pull request](./flow-gates/diagram.svg)
+![Diagram: eight stages from intent to merge with a gate between each pair; checks are auto, reviewer or human; an ordinary pull request merges after green CI and review, anything public waits for my approval; a hook before each stage command checks the Definition of Ready, a hook when the session tries to stop checks the Definition of Done, and a CI check runs on every pull request](./flow-gates/diagram.svg)
 
 Every stage is a YAML file: the command, its inputs and outputs, a Definition of Ready and a Definition of Done. A task type picks the chain: a feature goes through every stage, a bug fix or a chore takes a short path. Between two stages sits a gate, and a stage can start only when the gate is green.
 
@@ -41,5 +41,5 @@ The gates don't rely on the model. One generic hook checks the Definition of Rea
 
 - **The first run was humbling.** On an existing feature, the gates found business rules that no test could ever check, about twenty test cases with no test behind them, and a rule missing from the test plan. Every one of those had passed the old chain without a word.
 - **It works beyond code.** My blog posts go through the same kind of flow. On its first real run, a fresh source-checker went through the 24 claims a post planned to make before any prose was written and found none overstated, and a second reviewer then read the finished draft for facts, tone and length. Each run keeps a `state.yaml` with every check result and one line of evidence.
-- **My attention goes where it matters.** Human checks sit at a few points: the intent, the merge, and anything public, like publishing a post. Everything else is checked by scripts and reviewers.
+- **My attention goes where it matters.** My approval is needed only for the intent and for anything public, like publishing a post. An ordinary pull request merges after a green CI and a review; everything else is checked by scripts and reviewers.
 - **The lesson.** The code wasn't the problem. The review was. Gates turn review from something I hope happens at the end into a step that has to pass before the work moves on.
