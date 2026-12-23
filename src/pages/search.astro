@@ -1,0 +1,92 @@
+---
+// /search/ (#48): search over post titles, tags, summaries and text. The index (/search-index.json) is static and
+// built with the site; the matching runs in the browser (src/lib/search.mjs). No server, no cookies, no storage.
+// With JavaScript off the form still shows, and the page points to the post list and tags.
+import Base from '../layouts/Base.astro';
+import SearchForm from '../components/SearchForm.astro';
+---
+
+<Base title="Search" description="Search the blog: post titles, tags and full text.">
+  <h1>Search</h1>
+  <p class="muted"><a href="/blog/">All posts</a> · <a href="/blog/tags/">Tags</a></p>
+  <SearchForm autofocus />
+  <p id="search-status" class="muted" role="status" aria-live="polite"></p>
+  <ol id="search-results" class="results"></ol>
+  <noscript><p class="muted">Search needs JavaScript. Browse <a href="/blog/">all posts</a> or <a href="/blog/tags/">tags</a> instead.</p></noscript>
+</Base>
+
+<script>
+  import { searchEntries } from '../lib/search.mjs';
+
+  const input = document.getElementById('search-q') as HTMLInputElement;
+  const form = input.form as HTMLFormElement;
+  const status = document.getElementById('search-status') as HTMLElement;
+  const list = document.getElementById('search-results') as HTMLOListElement;
+
+  let entries: any[] | null = null;
+  let loading: Promise<any[]> | null = null;
+  const load = () =>
+    (loading ??= fetch('/search-index.json')
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then((d) => (entries = d.posts)));
+
+  const el = (tag: string, cls?: string, text?: string) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+
+  function render(q: string) {
+    list.replaceChildren();
+    if (!q.trim()) { status.textContent = ''; return; }
+    const hits = searchEntries(entries ?? [], q);
+    status.textContent = hits.length === 0
+      ? `Nothing found for “${q.trim()}”.`
+      : `${hits.length} ${hits.length === 1 ? 'post' : 'posts'} for “${q.trim()}”.`;
+    for (const { entry, snippet } of hits) {
+      const li = el('li');
+      const a = el('a', 'title', entry.title) as HTMLAnchorElement;
+      a.href = entry.url;
+      const meta = el('div', 'mono muted meta', entry.date);
+      const p = el('p', 'snippet');
+      for (const part of snippet) p.append(part.hit ? el('mark', undefined, part.text) : document.createTextNode(part.text));
+      li.append(a, meta, p);
+      list.append(li);
+    }
+  }
+
+  async function run(q: string) {
+    if (!q.trim()) { render(q); return; }
+    if (!entries) {
+      status.textContent = 'Loading…';
+      try { await load(); } catch { status.textContent = 'The search index could not be loaded. Try again later.'; return; }
+    }
+    if (input.value === q) render(q);
+  }
+
+  const syncUrl = (q: string) => {
+    const url = new URL(location.href);
+    if (q.trim()) url.searchParams.set('q', q); else url.searchParams.delete('q');
+    history.replaceState(null, '', url);
+  };
+
+  let timer: number | undefined;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => { syncUrl(input.value); run(input.value); }, 120);
+  });
+  form.addEventListener('submit', (e) => { e.preventDefault(); syncUrl(input.value); run(input.value); });
+
+  const initial = new URLSearchParams(location.search).get('q') ?? '';
+  if (initial) { input.value = initial; run(initial); }
+</script>
+
+<style>
+  .results { list-style: none; padding: 0; margin: 0; }
+  .results li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+  .results .title { font-weight: 600; }
+  .results .meta { font-size: 0.8rem; margin-top: 0.15rem; }
+  .results .snippet { margin: 0.35rem 0 0; font-size: 0.95rem; color: var(--muted); }
+  .results mark { background: var(--accent-soft); color: var(--text); border-radius: 3px; padding: 0 0.1em; }
+</style>

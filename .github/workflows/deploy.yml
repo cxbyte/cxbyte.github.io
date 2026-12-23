@@ -48,12 +48,14 @@ jobs:
       - run: npm run check:jsonld
       # RSS and JSON Feed carry the full text of every post (#53).
       - run: npm run check:feeds
+      # Site search (#48): the static index lists every published post, /search/ uses no cookies or storage.
+      - run: npm run check:search
       # Every post: front matter, alt text, link hygiene, personal data, canonical link and OG image (#41).
       - run: npm run test:scripts
       - run: npm run check:posts
       # Every shared page has a valid OG image (1200x630, PNG or JPEG, light) and its title fits it (#73).
       - run: npm run check:og
-      # Speed and accessibility budget: median Lighthouse score of home, blog list and one post (#26). Runs on PRs too.
+      # Speed and accessibility budget: median Lighthouse score of home, blog list, one post and search results (#26, #48). Runs on PRs too.
       - run: npm run check:lighthouse
       # The blog MCP server has its own package; its tests use a fake site, no network (#54).
       - run: npm ci --prefix mcp

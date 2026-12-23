@@ -1,0 +1,25 @@
+---
+// Search box (#48). A plain GET form to /search/?q=…: it works with JavaScript off and adds no script to the page.
+interface Props { value?: string; autofocus?: boolean }
+const { value = '', autofocus = false } = Astro.props;
+---
+
+<form class="search-form" role="search" action="/search/" method="get">
+  <label for="search-q" class="visually-hidden">Search posts</label>
+  <input id="search-q" type="search" name="q" value={value} placeholder="Search posts" autocomplete="off" spellcheck="false" autofocus={autofocus} />
+  <button type="submit">Search</button>
+</form>
+
+<style>
+  .search-form { display: flex; gap: 0.5rem; margin: 1rem 0 1.5rem; max-width: 28rem; }
+  .search-form input {
+    flex: 1; min-width: 0; font: inherit; font-size: 0.97rem; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 0.45rem 0.75rem;
+  }
+  .search-form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .search-form button {
+    font: inherit; font-size: 0.95rem; color: var(--text); background: var(--surface); cursor: pointer;
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 0.45rem 0.9rem;
+  }
+  .search-form button:hover, .search-form button:focus-visible { border-color: var(--accent); color: var(--accent); }
+</style>
