@@ -105,7 +105,6 @@ jobs:
           npm run build
       # The Chromium build that matches the pinned playwright in package.json, headless shell only.
       - run: npx playwright install --with-deps chromium --only-shell
-      - run: node scripts/tmp-overflow.mjs ../visual-base/dist && node scripts/tmp-overflow.mjs dist # TEMPORARY
       - run: npm run check:visual -- ../visual-base/dist --out .visual/before --allow-missing
       - run: npm run check:visual -- dist --out .visual/after
       - run: npm run check:visual -- --compare .visual/before .visual/after --diff .visual/diff --summary "$GITHUB_STEP_SUMMARY"
