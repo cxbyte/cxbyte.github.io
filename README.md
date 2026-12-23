@@ -133,3 +133,19 @@ performance 0.90 and accessibility 0.90, a little under today's scores (1.00 and
 one noisy run does not. It needs Chrome (`CHROME_PATH`, or the one Lighthouse finds; GitHub's Ubuntu runners have it), uploads nothing and calls no
 external service. To change a threshold or a page, edit the budget file in a PR. Known: the color-contrast audit currently
 scores below 1 on every page, which is why accessibility sits at 0.94-0.95.
+
+## Visual check
+
+`npm run check:visual` (after a build; #87, epic #86) serves `dist/` locally and takes full-page screenshots with
+Playwright's Chromium: the pages in `scripts/visual-pages.json` (home, blog list, one fixed post, projects, About), each in
+light and dark (`prefers-color-scheme`) at 390 px (phone) and 1280 px (desktop), animations and the caret off, one CSS
+pixel per pixel. Every request that is not to the local server is blocked, so a run is offline. The PNGs go to
+`.visual/screenshots/` (not committed) as `<page>-<viewport>-<theme>.png`, with an `index.html` to browse them; a page
+that does not answer 200 fails the run. To change a page, width or theme, edit the config file in a PR.
+
+- **Locally:** once `npx playwright install chromium --only-shell`, then `npm run build && npm run check:visual`
+  (`-- dist --out DIR` for another folder).
+- **Repeatable:** `npm run check:visual -- --same DIR_A DIR_B` fails unless two runs gave byte-identical PNGs.
+- **CI:** `.github/workflows/visual.yml` runs on every PR to `master`: two runs on the same build, the `--same` check,
+  and the first set attached to the run as the artifact `screenshots` (kept 14 days; the link is in the run summary).
+  Comparing a PR with master (#88) is the next step.

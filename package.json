@@ -10,13 +10,14 @@
     "check:links": "node scripts/check-links.mjs",
     "check:posts": "node scripts/check-posts.mjs",
     "check:case-studies": "node scripts/check-case-studies.mjs",
-    "test:scripts": "node --test scripts/check-posts.test.mjs scripts/check-case-studies.test.mjs scripts/external-links.test.mjs scripts/check-og.test.mjs scripts/check-jsonld.test.mjs scripts/check-lighthouse.test.mjs scripts/search.test.mjs",
+    "test:scripts": "node --test scripts/check-posts.test.mjs scripts/check-case-studies.test.mjs scripts/external-links.test.mjs scripts/check-og.test.mjs scripts/check-jsonld.test.mjs scripts/check-lighthouse.test.mjs scripts/search.test.mjs scripts/check-visual.test.mjs",
     "check:llms": "node scripts/check-llms.mjs",
     "check:jsonld": "node scripts/check-jsonld.mjs",
     "check:feeds": "node scripts/check-feeds.mjs",
     "check:og": "node scripts/check-og.mjs",
     "check:search": "node scripts/check-search.mjs",
-    "check:lighthouse": "node scripts/check-lighthouse.mjs"
+    "check:lighthouse": "node scripts/check-lighthouse.mjs",
+    "check:visual": "node scripts/check-visual.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
@@ -25,5 +26,8 @@
     "@resvg/resvg-js": "^2.6.2",
     "astro": "^7.5.2",
     "satori": "^0.67.1"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
   }
 }
