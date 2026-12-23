@@ -30,14 +30,33 @@ export function plainText(md) {
     .trim();
 }
 
+// Post dates the way the blog list shows them (src/lib/dates.ts): in Pacific time, where the author lives;
+// a pubDate without a time (YAML makes it midnight UTC) is a calendar date and stays as written.
+const SITE_TZ = 'America/Los_Angeles';
+const hasTime = (d) =>
+  d.getUTCHours() !== 0 || d.getUTCMinutes() !== 0 || d.getUTCSeconds() !== 0 || d.getUTCMilliseconds() !== 0;
+const tzOf = (d) => (hasTime(d) ? SITE_TZ : 'UTC');
+
+// -> { date: '2026-12-19' (for sorting), dateLabel: 'Dec 19, 2026' (for display) }
+export function postDate(value) {
+  const d = value instanceof Date ? value : new Date(String(value ?? ''));
+  if (Number.isNaN(d.valueOf())) return { date: '', dateLabel: '' };
+  const timeZone = tzOf(d);
+  return {
+    date: d.toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }),
+    dateLabel: d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone }),
+  };
+}
+
 // One index entry per post. `post` is { id, title, description, pubDate (Date|string), tags, body }.
 export function indexEntry(post) {
-  const date = post.pubDate instanceof Date ? post.pubDate.toISOString() : String(post.pubDate ?? '');
+  const { date, dateLabel } = postDate(post.pubDate);
   return {
     url: `/blog/${post.id}/`,
     title: String(post.title ?? ''),
     description: String(post.description ?? ''),
-    date: date.slice(0, 10),
+    date,
+    dateLabel,
     tags: [...(post.tags ?? [])],
     text: plainText(post.body),
   };

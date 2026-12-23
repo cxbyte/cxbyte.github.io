@@ -1,7 +1,7 @@
 // Tests of the site search (#48): src/lib/search.mjs (index + ranking) and scripts/check-search.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { plainText, indexEntry, fold, terms, searchEntries, snippet } from '../src/lib/search.mjs';
+import { plainText, indexEntry, postDate, fold, terms, searchEntries, snippet } from '../src/lib/search.mjs';
 import { checkIndex, checkPages } from './check-search.mjs';
 
 const md = `Intro with a [link to the hub](https://example.com/hub) and ![a diagram](/arch.png).
@@ -37,7 +37,16 @@ test('plainText keeps readable text and drops markup', () => {
 
 test('indexEntry builds a post entry', () => {
   const e = indexEntry({ id: 'my-post', title: 'My post', description: 'About it', pubDate: new Date('2026-12-19T17:00:00Z'), tags: ['go'], body: '# Hi\n\nBody **text**' });
-  assert.deepEqual(e, { url: '/blog/my-post/', title: 'My post', description: 'About it', date: '2026-12-19', tags: ['go'], text: 'Hi Body text' });
+  assert.deepEqual(e, { url: '/blog/my-post/', title: 'My post', description: 'About it', date: '2026-12-19', dateLabel: 'Dec 19, 2026', tags: ['go'], text: 'Hi Body text' });
+});
+
+test('post dates are in Pacific time, like the blog list', () => {
+  // Evening in California is already the next day in UTC: the index keeps the author's day.
+  assert.deepEqual(postDate(new Date('2026-12-19T17:08:00-08:00')), { date: '2026-12-19', dateLabel: 'Dec 19, 2026' });
+  assert.deepEqual(postDate('2026-12-20T01:08:00Z'), { date: '2026-12-19', dateLabel: 'Dec 19, 2026' });
+  // A date written without a time (YAML: midnight UTC) stays that calendar day, not the evening before.
+  assert.deepEqual(postDate(new Date('2026-12-19')), { date: '2026-12-19', dateLabel: 'Dec 19, 2026' });
+  assert.deepEqual(postDate('soon'), { date: '', dateLabel: '' });
 });
 
 test('fold is case- and accent-insensitive and keeps string length', () => {

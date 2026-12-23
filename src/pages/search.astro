@@ -48,7 +48,8 @@ import SearchForm from '../components/SearchForm.astro';
       const li = el('li');
       const a = el('a', 'title', entry.title) as HTMLAnchorElement;
       a.href = entry.url;
-      const meta = el('div', 'mono muted meta', entry.date);
+      const meta = el('time', 'mono muted meta', entry.dateLabel || entry.date);
+      meta.setAttribute('datetime', entry.date);
       const p = el('p', 'snippet');
       for (const part of snippet) p.append(part.hit ? el('mark', undefined, part.text) : document.createTextNode(part.text));
       li.append(a, meta, p);
@@ -86,7 +87,7 @@ import SearchForm from '../components/SearchForm.astro';
   .results { list-style: none; padding: 0; margin: 0; }
   .results li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
   .results .title { font-weight: 600; }
-  .results .meta { font-size: 0.8rem; margin-top: 0.15rem; }
+  .results .meta { display: block; font-size: 0.8rem; margin-top: 0.15rem; }
   .results .snippet { margin: 0.35rem 0 0; font-size: 0.95rem; color: var(--muted); }
   .results mark { background: var(--accent-soft); color: var(--text); border-radius: 3px; padding: 0 0.1em; }
 </style>
