@@ -87,3 +87,13 @@ subset) lacks, such as Cyrillic or CJK.
   page's canonical URL, `mainEntityOfPage` points at it, `image` is on the site origin. `author` is the site's Person
   (same `@id`, `name` and `url`). A `publisher`, if added, needs a `@type` and a `name` and must be the same on every post.
 - The home page and About carry no Article.
+
+## Lighthouse budget
+
+`npm run check:lighthouse` (after a build, also in CI on every PR; #26) serves `dist/` locally and runs Lighthouse
+(`lighthouse` pinned in `scripts/lighthouse-budget.json`, mobile preset, performance and accessibility only) three times on
+the home page, the blog list and one post. The **median** score of each page must reach the threshold in the same file:
+performance 0.90 and accessibility 0.90, a little under today's scores (1.00 and 0.94-0.95), so a real regression fails and
+one noisy run does not. It needs Chrome (`CHROME_PATH`, or the one Lighthouse finds; GitHub's Ubuntu runners have it), uploads nothing and calls no
+external service. To change a threshold or a page, edit the budget file in a PR. Known: the color-contrast audit currently
+scores below 1 on every page, which is why accessibility sits at 0.94-0.95.

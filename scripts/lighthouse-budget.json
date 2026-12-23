@@ -1,0 +1,6 @@
+{
+  "lighthouse": "13.9.1",
+  "runs": 3,
+  "urls": ["/", "/blog/", "/blog/private-mcp-hub/"],
+  "thresholds": { "performance": 0.9, "accessibility": 0.9 }
+}
