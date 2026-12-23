@@ -148,4 +148,20 @@ that does not answer 200 fails the run. To change a page, width or theme, edit t
 - **Repeatable:** `npm run check:visual -- --same DIR_A DIR_B` fails unless two runs gave byte-identical PNGs.
 - **CI:** `.github/workflows/visual.yml` runs on every PR to `master`: two runs on the same build, the `--same` check,
   and the first set attached to the run as the artifact `screenshots` (kept 14 days; the link is in the run summary).
-  Comparing a PR with master (#88) is the next step.
+- **Compare two runs (#88):** `npm run check:visual -- --compare BASE_DIR HEAD_DIR [--diff DIR]` compares each pair
+  of PNGs with pixelmatch (`scripts/visual-compare.mjs`). A pixel differs when its colour distance is over
+  `compare.pixelThreshold` (anti-aliasing ignored); a page is **changed** when its size changed or more than
+  `compare.maxDiffRatio` of its pixels differ (0.1%, both in `scripts/visual-pages.json`). Changed pages exit 1;
+  pages within the threshold, and pages found on one side only (added or removed), are listed but pass. For every page
+  that is not identical a `<name>.diff.png` goes to `DIR` (default `.visual/diff/`): differing pixels in red over a
+  faded copy, the area outside the smaller of two sizes in magenta. To compare with master locally:
+
+  ```sh
+  out="$PWD/.visual/master"
+  git worktree add ../site-master origin/master
+  (cd ../site-master && npm ci && npm run build && npm run check:visual -- dist --out "$out")
+  npm run build && npm run check:visual -- dist --out .visual/pr
+  npm run check:visual -- --compare .visual/master .visual/pr
+  ```
+
+  CI runs the compare on its own two runs (nothing may change); a job that compares every PR with master is #89.

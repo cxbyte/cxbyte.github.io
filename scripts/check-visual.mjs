@@ -7,11 +7,14 @@
 // Usage:
 //   node scripts/check-visual.mjs [dist] [--out DIR]   screenshots into DIR (default .visual/screenshots)
 //   node scripts/check-visual.mjs --same DIR_A DIR_B   exit 1 unless both folders hold byte-identical PNGs
-// The comparison with the master build (#88) builds on shotList() and the folder layout: one PNG per shot, named
-// <page>-<viewport>-<scheme>.png.
+//   node scripts/check-visual.mjs --compare BASE HEAD [--diff DIR]
+//                                         compare two runs with pixelmatch (#88, scripts/visual-compare.mjs): exit 1
+//                                         when a page changed, writes <name>.diff.png into DIR (default .visual/diff)
+// One PNG per shot, named <page>-<viewport>-<scheme>.png.
 import { readFile, readdir, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { staticServer } from './check-lighthouse.mjs';
+import { DEFAULT_COMPARE, compareDirs, failed, reportLines, validateCompare } from './visual-compare.mjs';
 
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SCHEMES = ['light', 'dark'];
@@ -39,6 +42,7 @@ export function validateConfig(c) {
   if (!Array.isArray(c?.colorSchemes) || c.colorSchemes.length === 0 || c.colorSchemes.some((s) => !SCHEMES.includes(s)) || new Set(c.colorSchemes).size !== c.colorSchemes.length) {
     errors.push('colorSchemes must list light and/or dark, each once');
   }
+  errors.push(...validateCompare(c?.compare));
   return errors;
 }
 
@@ -141,8 +145,38 @@ async function capture(dist, out, config) {
   console.log(`visual ok: ${shots.length - failures.length} screenshots in ${out}`);
 }
 
+async function loadConfig() {
+  const config = JSON.parse(await readFile(new URL('./visual-pages.json', import.meta.url), 'utf8'));
+  const bad = validateConfig(config);
+  if (bad.length) {
+    console.error('visual-pages.json: ' + bad.join('; '));
+    process.exit(2);
+  }
+  return config;
+}
+
+async function compare(args) {
+  const diffAt = args.indexOf('--diff');
+  const diffDir = diffAt >= 0 ? args[diffAt + 1] : '.visual/diff';
+  if (diffAt >= 0) args.splice(diffAt, 2);
+  if (args.length !== 3 || !diffDir || diffDir.startsWith('-')) {
+    console.error('usage: check-visual.mjs --compare BASE_DIR HEAD_DIR [--diff DIR]');
+    process.exit(2);
+  }
+  const opts = (await loadConfig()).compare ?? DEFAULT_COMPARE;
+  const results = await compareDirs(args[1], args[2], opts, path.resolve(diffDir));
+  for (const line of reportLines(results)) console.log(line);
+  const bad = failed(results);
+  const gh = process.env.GITHUB_ACTIONS === 'true';
+  for (const r of bad) if (gh) console.log(`::error::Visual change: ${r.file}`);
+  const count = (s) => results.filter((r) => r.status === s).length;
+  console.log(`\nvisual compare: ${count('same')} same, ${count('noise')} within ${(opts.maxDiffRatio * 100).toFixed(2)}%, ${bad.length} changed, ${count('added')} added, ${count('removed')} removed`);
+  if (bad.length) process.exit(1);
+}
+
 async function main() {
   const args = process.argv.slice(2);
+  if (args[0] === '--compare') return compare(args);
   if (args[0] === '--same') {
     if (args.length !== 3) {
       console.error('usage: check-visual.mjs --same DIR_A DIR_B');
@@ -171,13 +205,7 @@ async function main() {
     console.error('--out must be outside the built site');
     process.exit(2);
   }
-  const config = JSON.parse(await readFile(new URL('./visual-pages.json', import.meta.url), 'utf8'));
-  const bad = validateConfig(config);
-  if (bad.length) {
-    console.error('visual-pages.json: ' + bad.join('; '));
-    process.exit(2);
-  }
-  await capture(dist, out, config);
+  await capture(dist, out, await loadConfig());
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

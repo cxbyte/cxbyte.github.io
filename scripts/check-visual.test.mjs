@@ -13,6 +13,7 @@ test('the committed page list is valid and covers the pages of #87', () => {
   assert.equal(config.pages.filter((p) => /^\/blog\/[^/]+\/$/.test(p.path)).length, 1, 'one fixed post');
   assert.deepEqual(config.viewports.map((v) => v.width), [390, 1280]);
   assert.deepEqual(config.colorSchemes, ['light', 'dark']);
+  assert.deepEqual(config.compare, { maxDiffRatio: 0.001, pixelThreshold: 0.1 });
 });
 
 test('every page in the list is a published page of the site', async () => {
@@ -43,6 +44,8 @@ test('bad configs are refused with a reason', () => {
   assert.match(bad((c) => { c.viewports[0].width = 100; }).join(), /200 to 4000/);
   assert.match(bad((c) => { c.colorSchemes = ['light', 'sepia']; }).join(), /colorSchemes/);
   assert.match(bad((c) => { c.colorSchemes = ['dark', 'dark']; }).join(), /colorSchemes/);
+  assert.match(bad((c) => { c.compare = { maxDiffRatio: 0.5, pixelThreshold: -1 }; }).join(), /pixelThreshold/);
+  assert.deepEqual(bad((c) => { delete c.compare; }), [], 'compare is optional (defaults apply)');
   assert.equal(validateConfig(null).length, 3);
 });
 
