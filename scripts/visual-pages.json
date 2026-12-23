@@ -1,0 +1,14 @@
+{
+  "pages": [
+    { "name": "home", "path": "/" },
+    { "name": "blog", "path": "/blog/" },
+    { "name": "post", "path": "/blog/private-mcp-hub/" },
+    { "name": "projects", "path": "/projects/" },
+    { "name": "about", "path": "/about/" }
+  ],
+  "viewports": [
+    { "name": "phone", "width": 390, "height": 844 },
+    { "name": "desktop", "width": 1280, "height": 800 }
+  ],
+  "colorSchemes": ["light", "dark"]
+}
