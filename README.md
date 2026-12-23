@@ -14,6 +14,8 @@ npm run check:feeds  # after a build: rss.xml and feed.json carry the full text 
 npm run check:posts  # after a build: front matter, alt text, links, personal data, canonical link and OG image of every post
 npm run test:scripts  # tests of scripts/check-posts.mjs
 npm run check:llms    # after a build: dist/llms.txt lists every published post, and each post has its /blog/<slug>.md
+npm run check:case-studies  # after a build: structure, post rules and built page of every case study
+npm run build:preview  # the site with drafts (case-study template included) into dist-preview/, never deployed
 npm run check:search  # after a build: dist/search-index.json lists every published post; /search/ uses no cookies or storage
 ```
 
@@ -41,6 +43,8 @@ No server, no cookies, no browser storage, no external service. The search box o
 | Experience, strengths, tools | `src/data/experience.ts` |
 | Projects | `src/data/projects.ts` |
 | Blog posts | `src/content/blog/*.md` |
+| Project pages | `src/content/projects/*.md` |
+| Case studies | `src/content/case-studies/*.md` |
 | Styles | `src/styles/global.css` |
 
 ## Writing a post
@@ -50,6 +54,29 @@ No server, no cookies, no browser storage, no external service. The search box o
 3. Set `draft: false`. The post appears at `/blog/<slug>/`, in `/rss.xml` and in `/feed.json` (both with the full text).
 
 To cross-post to Medium, use **Import a story** with the post URL: Medium sets the canonical link back to cxbyte.com.
+
+## Case studies
+
+A case study is the long version of a project: `/case-studies/<slug>/`, listed at `/case-studies/` (#80, #81).
+
+1. Copy `src/content/case-studies/_template.md` to `src/content/case-studies/<slug>.md` and put the diagram next to
+   it as `src/content/case-studies/<slug>/diagram.svg` (any image works; SVG keeps it sharp).
+2. Keep the four sections in this order: **Problem**, **How it works** (the diagram and a sentence or two about it),
+   **Approach**, **Result**. The page adds **Stack** and **Links** from the front matter (`stack`, `links`), the
+   date and the role at the top, and links to the neighbouring case studies at the bottom.
+3. Set `project` to the id of the project page (`mcp-hub`, `avatar`, ...) to link both ways: the project page and its
+   card on `/projects/` point to the case study, the case study points back.
+4. Set `draft: false` to publish. A case-study PR is an article PR: it merges only on Andrey's yes.
+
+`npm run check:case-studies` applies the post rules (front matter, file name, alt text, `https://` links, personal data)
+and the structure above, then checks each built page (canonical link, OG image, Article JSON-LD, section order) and the
+list page. A published case study must be built, a draft must not be. The list page, its menu link on `/projects/` and
+the `llms.txt` section appear only once one case study is published, so the deployed site has no empty section.
+
+The template is checked in CI as if it were published: `npm run build:preview` builds the site with drafts into
+`dist-preview/` (never uploaded or deployed), and the case-study, OG, JSON-LD and internal link checks run on it. To see
+the template locally: `CASE_STUDY_PREVIEW=1 npm run dev`, then open `/case-studies/_template/`. Public information
+only: no account data, private hostnames, tokens or employer details.
 
 ## Deploy
 

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200" width="720" height="200" role="img" aria-labelledby="t">
+  <title id="t">Placeholder diagram: input, the system, output</title>
+  <style>
+    rect { fill: #f6f8fa; stroke: #57606a; stroke-width: 1.5; }
+    text { font: 16px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #24292f; text-anchor: middle; }
+    .small { font-size: 13px; fill: #57606a; }
+    path { stroke: #57606a; stroke-width: 1.5; fill: none; marker-end: url(#a); }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" style="fill:#57606a;stroke:none" />
+    </marker>
+  </defs>
+  <rect x="20" y="60" width="180" height="80" rx="8" />
+  <text x="110" y="96">Input</text>
+  <text class="small" x="110" y="118">where data comes from</text>
+  <rect x="270" y="60" width="180" height="80" rx="8" />
+  <text x="360" y="96">The system</text>
+  <text class="small" x="360" y="118">the parts you built</text>
+  <rect x="520" y="60" width="180" height="80" rx="8" />
+  <text x="610" y="96">Output</text>
+  <text class="small" x="610" y="118">who uses the result</text>
+  <path d="M200 100 H266" />
+  <path d="M450 100 H516" />
+</svg>

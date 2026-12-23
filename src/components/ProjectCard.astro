@@ -1,8 +1,9 @@
 ---
 import type { Project } from '../data/projects';
 
-interface Props { project: Project }
-const { project } = Astro.props;
+// caseStudy: path of the project's published case study (/case-studies/<id>/), if there is one (#81).
+interface Props { project: Project; caseStudy?: string }
+const { project, caseStudy } = Astro.props;
 ---
 
 <article class="card">
@@ -14,9 +15,10 @@ const { project } = Astro.props;
   </div>
   <p class="tagline">{project.tagline}</p>
   <p class="desc">{project.description}</p>
-  {(project.page || project.post) && (
+  {(project.page || caseStudy || project.post) && (
     <p class="links">
-      {project.page && <a href={project.page}>Case study →</a>}
+      {project.page && <a href={project.page}>Project page →</a>}
+      {caseStudy && <a href={caseStudy}>Case study →</a>}
       {project.post && <a href={project.post}>Read the write-up →</a>}
     </p>
   )}

@@ -2,7 +2,7 @@
 // 404 page): og:image is an absolute URL on the site origin, points at a built PNG or JPEG of exactly 1200x630
 // under the weight limit; og:image:width/height agree with the file; og:image:alt, twitter:card and twitter:image
 // are present and not empty. For every published post and a fixture list of tricky titles: the title fits the image
-// (no clipped or overflowing text, no characters the image font lacks).
+// (no clipped or overflowing text, no characters the image font lacks). Case-study titles too (#81).
 // Usage: node scripts/check-og.mjs [dist] [posts dir]
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -117,11 +117,22 @@ async function main() {
     titles++;
     for (const p of await titleProblems(title)) report(path.relative(process.cwd(), path.join(postsDir, name)), `OG image title: ${p}`);
   }
+  // Case studies (#81): published ones, and any built into this dist (the preview build has the template).
+  const caseDir = path.resolve('src/content/case-studies');
+  for (const name of (await readdir(caseDir).catch(() => [])).sort()) {
+    if (!name.endsWith('.md')) continue;
+    const src = await readFile(path.join(caseDir, name), 'utf8');
+    const title = titleOf(src);
+    const built = existsSync(path.join(dist, 'case-studies', name.replace(/\.md$/, ''), 'index.html'));
+    if (!title || (isDraft(src) && !built)) continue;
+    titles++;
+    for (const p of await titleProblems(title)) report(path.relative(process.cwd(), path.join(caseDir, name)), `OG image title: ${p}`);
+  }
   if (failed) {
     console.error(`\nOG check failed: ${failed} problem(s)`);
     process.exit(1);
   }
-  console.log(`og ok: ${pages} page(s), ${titles} post title(s) checked`);
+  console.log(`og ok: ${pages} page(s), ${titles} title(s) of posts and case studies checked`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

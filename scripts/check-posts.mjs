@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const origin = 'https://cxbyte.com';
 
-const PERSONAL = [
+export const PERSONAL = [
   [/[A-Za-z0-9._%+-]+@(?!example\.(?:com|org|net)\b)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/, 'an email address'],
   [/(?<![\w.])\+\d{1,3}[\s.-]?\(?\d{2,4}\)?[\s.-]?\d{3}[\s.-]?\d{2,4}\b/, 'a phone number'],
   [/(?:\/Users\/|\/home\/|C:\\Users\\)[A-Za-z0-9._-]+/, 'a home-directory path'],
@@ -21,7 +21,7 @@ const PERSONAL = [
 ];
 
 // Front matter as plain text: the repo has no YAML parser at the top level, and the fields are simple.
-function frontMatter(src) {
+export function frontMatter(src) {
   const m = src.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!m) return null;
   const fields = {};
@@ -58,7 +58,14 @@ export function lintPost(name, src) {
   }
   if (!/^(true|false)$/.test(f.draft ?? '')) errors.push('front matter: set draft to true or false explicitly');
 
-  // Body: links and images outside fenced code.
+  lintProse(f, body, errors, warnings);
+  return { errors, warnings };
+}
+
+// lintProse adds the body rules (image alt text, link hygiene, personal data) to errors and warnings.
+// Shared with scripts/check-case-studies.mjs.
+export function lintProse(f, body, errors, warnings) {
+  // Links and images outside fenced code.
   const prose = body.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
   for (const m of prose.matchAll(/!\[([^\]]*)\]\(([^)\s]*)[^)]*\)/g)) {
     if (!m[1].trim()) errors.push(`image ${m[2] || '(no URL)'} has no alt text`);
@@ -76,13 +83,12 @@ export function lintPost(name, src) {
     const hit = all.match(re);
     if (hit) errors.push(`looks like ${what}: "${hit[0]}". Remove it, or write an example value (user@example.com)`);
   }
-  return { errors, warnings };
 }
 
-// checkBuilt looks at the built page of one published post.
-export function checkBuilt(slug, html, hasFile) {
+// checkBuilt looks at the built page of one published post (or, with section, of a case study).
+export function checkBuilt(slug, html, hasFile, section = 'blog') {
   const errors = [];
-  const want = `${origin}/blog/${slug}/`;
+  const want = `${origin}/${section}/${slug}/`;
   if (!html.includes(`<link rel="canonical" href="${want}">`)) errors.push(`built page lacks <link rel="canonical" href="${want}">`);
   if (!/<meta name="description" content="[^"]+"/.test(html)) errors.push('built page has no meta description');
   if (!/<meta property="og:title" content="[^"]+"/.test(html)) errors.push('built page has no og:title');

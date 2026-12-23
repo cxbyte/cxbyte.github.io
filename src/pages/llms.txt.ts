@@ -1,10 +1,11 @@
 // /llms.txt: a short Markdown map of the site for language models (https://llmstxt.org).
 // Built from the same data as the pages, so it never goes stale: posts come from the blog collection
-// (drafts excluded), project pages from FEATURED, links from SITE and LINKS.
+// (drafts excluded), project pages from FEATURED, case studies from their collection, links from SITE and LINKS.
 import type { APIRoute } from 'astro';
 import { SITE, LINKS } from '../data/site';
 import { FEATURED } from '../data/projects';
 import { getPosts } from '../data/posts';
+import { caseStudyPath, getCaseStudies } from '../data/case-studies';
 
 const abs = (path: string) => new URL(path, SITE.url).href;
 
@@ -18,6 +19,7 @@ const oneLine = (text: string) => {
 export const GET: APIRoute = async () => {
   const posts = await getPosts();
   const pages = FEATURED.filter((p) => p.page);
+  const cases = await getCaseStudies();
 
   const lines = [
     `# ${SITE.name}`,
@@ -45,6 +47,9 @@ export const GET: APIRoute = async () => {
     '',
     ...pages.map((p) => `- [${p.name}](${abs(p.page!)}): ${p.tagline}`),
     '',
+    ...(cases.length > 0
+      ? ['## Case studies', '', ...cases.map((c) => `- [${c.data.title}](${abs(caseStudyPath(c.id))}): ${oneLine(c.data.description)}`), '']
+      : []),
     '## Feeds',
     '',
     `- [RSS](${abs('/rss.xml')}): all posts, full text`,

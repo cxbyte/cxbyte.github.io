@@ -78,3 +78,11 @@ test('consistency across pages: same Person and same publisher everywhere', () =
   const pubs = [{ where: 'a', publisher: { name: 'X' } }, { where: 'b', publisher: { name: 'Y' } }];
   assert.ok(has(checkConsistency([{ where: 'a', person: p }], pubs), /b: publisher differs/));
 });
+
+test('a case study Article must sit at /case-studies/<slug>/ (#81)', () => {
+  const a = article();
+  a.url = `${ORIGIN}/case-studies/a/`;
+  a.mainEntityOfPage['@id'] = a.url;
+  assert.deepEqual(checkArticle('w', a, 'a', person(), 'case-studies'), []);
+  assert.ok(has(checkArticle('w', article(), 'a', person(), 'case-studies'), /Article url/));
+});

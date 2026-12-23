@@ -21,12 +21,13 @@ export function personLd() {
 
 interface PostLike {
   id: string;
-  data: { title: string; description: string; pubDate: Date; updatedDate?: Date; tags: string[] };
+  data: { title: string; description: string; pubDate: Date; updatedDate?: Date; tags?: string[]; stack?: string[] };
 }
 
-export function articleLd(post: PostLike) {
+// A blog post by default; a case study (#81) passes its page and image paths.
+export function articleLd(post: PostLike, paths: { page: string; image: string } = { page: `/blog/${post.id}/`, image: `/og/${post.id}.png` }) {
   const d = post.data;
-  const url = abs(`/blog/${post.id}/`);
+  const url = abs(paths.page);
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -37,8 +38,8 @@ export function articleLd(post: PostLike) {
     author: { '@type': 'Person', '@id': PERSON_ID, name: SITE.name, url: `${SITE.url}/` },
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     url,
-    image: abs(`/og/${post.id}.png`),
-    keywords: d.tags.join(', '),
+    image: abs(paths.image),
+    keywords: (d.tags ?? d.stack ?? []).join(', '),
     inLanguage: 'en',
   };
 }
