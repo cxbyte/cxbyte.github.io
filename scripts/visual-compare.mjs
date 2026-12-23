@@ -89,3 +89,41 @@ export function reportLines(results) {
       return `${r.status.padEnd(7)} ${r.file}: ${pct}${r.sizeA ? `, size ${r.sizeA} -> ${r.sizeB}` : ''}`;
     });
 }
+
+const pct = (r) => (typeof r.ratio === 'number' ? `${(r.ratio * 100).toFixed(3)}%` : '');
+const LABEL = { changed: 'changed', noise: 'within threshold', added: 'added (PR only)', removed: 'removed (master only)' };
+
+// Markdown for the job summary (#89): the counts, then one table row per page that is not identical.
+export function summaryMarkdown(results, opts = DEFAULT_COMPARE) {
+  const count = (s) => results.filter((r) => r.status === s).length;
+  const bad = failed(results).length;
+  const lines = [
+    `### Visual check: ${bad ? `${bad} page${bad === 1 ? '' : 's'} changed` : 'no layout change'}`,
+    '',
+    `${count('same')} identical, ${count('noise')} within ${(opts.maxDiffRatio * 100).toFixed(2)}% of pixels, ${bad} changed, ${count('added')} added, ${count('removed')} removed.`,
+  ];
+  const rows = results.filter((r) => r.status !== 'same');
+  if (rows.length) {
+    lines.push('', '| Screenshot | Result | Pixels that differ | Size |', '| --- | --- | --- | --- |');
+    for (const r of rows) lines.push(`| \`${r.file}\` | ${LABEL[r.status]} | ${pct(r)} | ${r.sizeA ? `${r.sizeA} → ${r.sizeB}` : ''} |`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+// A page next to the diff images showing master, PR and diff side by side for every page that is not identical.
+// baseRel and headRel are the screenshot folders relative to the diff folder.
+export function compareGalleryHtml(results, baseRel, headRel) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+  const img = (src, alt) => `<a href="${esc(src)}"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy"></a>`;
+  const rows = results
+    .filter((r) => r.status !== 'same')
+    .map((r) => {
+      const before = r.status === 'added' ? '<p>not on master</p>' : img(`${baseRel}/${r.file}`, `${r.file} on master`);
+      const after = r.status === 'removed' ? '<p>not in the PR</p>' : img(`${headRel}/${r.file}`, `${r.file} in the PR`);
+      const diff = r.status === 'changed' || r.status === 'noise' ? img(r.file.replace(/\.png$/, '.diff.png'), `${r.file} diff`) : '';
+      return `<section><h2>${esc(r.file)}: ${esc(LABEL[r.status])} ${esc(pct(r))}</h2><div class="row"><figure><figcaption>master</figcaption>${before}</figure><figure><figcaption>PR</figcaption>${after}</figure><figure><figcaption>diff</figcaption>${diff}</figure></div></section>`;
+    });
+  return `<!doctype html><meta charset="utf-8"><title>cxbyte.com visual changes</title>
+<style>body{font:14px system-ui,sans-serif;margin:16px}.row{display:flex;gap:16px;align-items:flex-start}figure{margin:0}img{width:320px;border:1px solid #ccc;display:block}h2{font-size:16px}</style>
+<h1>cxbyte.com visual changes</h1>${rows.length ? rows.join('\n') : '<p>Every screenshot is identical.</p>'}\n`;
+}
