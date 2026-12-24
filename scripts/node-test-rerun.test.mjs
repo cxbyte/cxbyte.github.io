@@ -12,13 +12,13 @@ const head = "import test from 'node:test'; import { existsSync, writeFileSync }
 // Fails in the first process, not in the next one.
 const once = (mark, bad) => `const first = !existsSync('${mark}'); writeFileSync('${mark}', '');\n${bad}`;
 
-// Runs the script on the given files ({name: source}) in a folder of their own.
-function run(t, files) {
+// Writes the files ({name: source}) into a folder of their own and runs the script there on `given`, by default on all.
+function run(t, files, given = Object.keys(files)) {
   const dir = mkdtempSync(path.join(tmpdir(), 'node-test-rerun-test-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const [name, source] of Object.entries(files)) writeFileSync(path.join(dir, name), head + source);
   const summary = path.join(dir, 'summary.md');
-  const r = spawnSync(process.execPath, [script, ...Object.keys(files)], {
+  const r = spawnSync(process.execPath, [script, ...given], {
     cwd: dir, encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: summary, GITHUB_WORKSPACE: '' },
   });
   return {
@@ -89,8 +89,8 @@ test('when Node itself is killed or interrupted, a flaky file does not make the 
   for (const signal of ['SIGKILL', 'SIGINT']) {
     const r = run(t, {
       'a.test.mjs': once('mark', "test('t', () => { if (first) throw new Error('x'); });"),
-      // One test is over, and Node has told so, before the signal; its name must not pass for an empty file.
-      'b.test.mjs': `test('b.test.mjs', () => {});\ntest('wait', () => new Promise((r) => setTimeout(r, 200)));\ntest('t', async () => { await new Promise((r) => setTimeout(r, 1500)); process.kill(process.ppid, '${signal}'); await new Promise((r) => setTimeout(r, 500)); });`,
+      // Two tests are over, and Node has told so, before the signal; their name must not pass for an empty file.
+      'b.test.mjs': `test('b.test.mjs', () => {});\ntest('b.test.mjs', () => new Promise((r) => setTimeout(r, 200)));\ntest('t', async () => { await new Promise((r) => setTimeout(r, 1500)); process.kill(process.ppid, '${signal}'); await new Promise((r) => setTimeout(r, 500)); });`,
     });
     assert.equal(r.exit, 1, `${signal}\n${r.out}`);
   }
@@ -108,7 +108,9 @@ test('suites, hooks, skipped and todo tests and an empty file are green', (t) =>
     'a.test.mjs': "test.describe('A', () => { test.before(() => {}); test.after(() => {}); test('x', () => {}); test('s', { skip: true }, () => {}); test('t', { todo: true }, () => { throw new Error('todo'); }); });",
     'b.test.mjs': "test('p', async (t) => { await t.test('q', () => {}); });",
     'empty.test.mjs': '',
-  });
+    'helper.mjs': "export const check = () => test('from a helper', () => {});",
+    'c.test.mjs': "const { check } = await import('./helper.mjs'); check();",
+  }, ['a.test.mjs', 'b.test.mjs', 'empty.test.mjs', 'c.test.mjs']);
   assert.deepEqual([r.exit, r.reruns], [0, []], r.out);
 });
 

@@ -78,7 +78,9 @@ function runTests(files) {
 }
 
 // { failed: Map(file -> Set of tests), crashed: Set(file), seen: Set(file), tests: number of real tests }
-export function read(results) {
+// `files` are the ones given to Node. A test defined in a helper module carries the helper's name.
+export function read(results, files) {
+  const given = new Set(files.map((f) => path.resolve(f)));
   const failed = new Map();
   const crashed = new Set();
   const seen = new Set();
@@ -98,14 +100,14 @@ export function read(results) {
     else if (!r.ok && !r.skipped) failed.set(r.file, (failed.get(r.file) ?? new Set()).add(r.test));
   }
   // Node does not always say that a process died half-way (after a failed test, or with exit code 0): the missing end does.
-  for (const file of started) if (!finished.has(file)) crashed.add(file);
+  for (const file of started) if (given.has(file) && !finished.has(file)) crashed.add(file);
   return { failed, crashed, seen, tests };
 }
 
 // True when a green rerun ran and passed every test that had failed.
-export const passedNow = (rerun, tests) => {
+export const passedNow = (rerun, file, tests) => {
   const passed = new Set(rerun.results.filter((r) => r.ok && !r.skipped).map((r) => r.test));
-  const { failed, crashed } = read(rerun.results);
+  const { failed, crashed } = read(rerun.results, [file]);
   return rerun.status === 0 && failed.size === 0 && crashed.size === 0 && [...tests].every((t) => passed.has(t));
 };
 
@@ -119,7 +121,7 @@ function main(files) {
     return 2;
   }
   const first = runTests(files);
-  const { failed, crashed, seen, tests } = read(first.results);
+  const { failed, crashed, seen, tests } = read(first.results, files);
   const silent = files.map((f) => path.resolve(f)).filter((f) => !seen.has(f));
   for (const f of silent) console.error(`node-test-rerun: no result from ${label(f)}`);
   // Status 0 alone is not enough: Node also ends so after a failed `after` hook of a suite.
@@ -136,7 +138,7 @@ function main(files) {
   for (const [file, names] of failed) {
     if (crashed.has(file)) continue;
     console.log(`\n--- rerun ${label(file)}`);
-    if (passedNow(runTests([file]), names)) flaky.push(label(file));
+    if (passedNow(runTests([file]), file, names)) flaky.push(label(file));
     else broken = true;
   }
   for (const f of flaky) console.log(`::warning title=Flaky test::${f} failed and then passed on its rerun`);
