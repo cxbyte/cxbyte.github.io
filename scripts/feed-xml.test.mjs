@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { sitemapErrors, xmlErrors } from './sitemap.mjs';
+import { rssItems, sitemapErrors, xmlErrors } from './feed-xml.mjs';
 
 const index = (...names) =>
   `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${names.map((n) => `<sitemap><loc>https://cxbyte.com/${n}</loc></sitemap>`).join('')}</sitemapindex>`;
@@ -43,6 +43,17 @@ test('missing, broken and foreign sitemaps fail', async (t) => {
   assert.deepEqual(await errorsFor(t, { 'sitemap-index.xml': index() }, []), ['sitemap-index.xml lists no sitemaps']);
   const other = index('sitemap-0.xml').replace('https://cxbyte.com/', 'https://other.example/');
   assert.match((await errorsFor(t, { 'sitemap-index.xml': other }))[0], /is not a sitemap of https:\/\/cxbyte\.com/);
+});
+
+test('an RSS item is found by its own link, not by a mention in another post', () => {
+  const item = (slug, text) => `<item><title>T</title><link>https://cxbyte.com/blog/${slug}/</link><content:encoded>${text}</content:encoded></item>`;
+  const feed = (...items) => `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Blog</title><link>https://cxbyte.com/</link>${items.join('')}</channel></rss>`;
+  const mention = '&lt;a href=&quot;https://cxbyte.com/blog/b/&quot;&gt;b&lt;/a&gt;';
+  const one = rssItems(feed(item('a', mention)));
+  assert.deepEqual([...one.keys()], ['https://cxbyte.com/blog/a/']);
+  assert.equal(one.get('https://cxbyte.com/blog/a/'), mention);
+  assert.equal(rssItems(feed(item('a', 'x'), item('b', '<![CDATA[<p>y</p>]]>'))).get('https://cxbyte.com/blog/b/'), '<p>y</p>');
+  assert.equal(rssItems(feed()).size, 0);
 });
 
 test('XML that a feed reader would refuse is reported', () => {
