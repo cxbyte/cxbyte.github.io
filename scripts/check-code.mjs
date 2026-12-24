@@ -197,8 +197,9 @@ export async function checkBlock({ line, lang, text }) {
   return [...byLine.values()];
 }
 
-// Messages quote the snippet. On one line none of it can stand at the start of a line, where GitHub reads commands.
-const oneLine = (s) => s.replace(/\s+/g, ' ').trim();
+// What is printed quotes the post. GitHub reads commands at the start of a log line (::name::) and, in the older form,
+// anywhere in it (##[name]), so it all goes on one line and ##[ is broken up.
+const oneLine = (s) => s.replace(/\s+/g, ' ').replaceAll('##[', '## [').trim();
 
 // % starts an escape in an annotation.
 const escape = (s) => oneLine(s).replace(/%/g, '%25');
@@ -225,6 +226,7 @@ async function main() {
     const found = block.skip ? null : await checkBlock(block).catch((e) => {
       throw new Error(`${block.file}:${block.line}: ${block.lang}: ${e.message}`);
     });
+    if (block.skip) console.log(oneLine(`${block.file}:${block.line}: ${block.lang}: skipped by marker`));
     const tally = block.skip ? marked : found ? checked : skipped;
     tally.set(block.lang, (tally.get(block.lang) ?? 0) + 1);
     for (const p of found ?? []) {
@@ -232,7 +234,8 @@ async function main() {
       problems++;
     }
   }
-  console.log(`code blocks checked: ${counts(checked)}; skipped by language: ${counts(skipped)}; skipped by marker: ${counts(marked)}`);
+  const total = `code blocks checked: ${counts(checked)}; skipped by language: ${counts(skipped)}; skipped by marker: ${counts(marked)}`;
+  console.log(oneLine(total));
   if (problems) {
     console.error(`code check failed: ${problems} problem(s)`);
     process.exitCode = 1;

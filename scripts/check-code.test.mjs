@@ -147,6 +147,7 @@ test('the command: exit 0 clean, 1 with file and line of each error, 2 when a to
     r = command(dir);
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, /checked: 1 \(json 1\); .*skipped by marker: 1 \(json 1\)/);
+    assert.ok(r.out.includes(`${path.join(dir, 'marked.md')}:2: json: skipped by marker`), r.out);
 
     const post = path.join(dir, 'post.md');
     await writeFile(post, src('---', 'title: x', '---', '', '- step', '', '  ```json', '  {"a": 1,}', '  ```', '', '```yaml', 'a: [', '```'));
@@ -162,10 +163,11 @@ test('the command: exit 0 clean, 1 with file and line of each error, 2 when a to
     assert.ok(r.out.includes(`${post}:1: sh: shellcheck is not installed`), r.out);
 
     // Nothing from a post can start a line of the log, where GitHub reads commands.
-    await writeFile(post, src('```x&#10;::error::a', '```', '', '```json', '{"a": "', '::error::b"}', '```'));
+    await writeFile(post, src('```x&#10;::error::a', '```', '', '```x##[add-mask]e', '```', '', '```json', '{"a": "', '::error::b"}', '```'));
     r = command(dir, { GITHUB_ACTIONS: 'true' });
     assert.equal(r.status, 1, r.out);
     assert.deepEqual(r.out.match(/^::.*$/gm).map((l) => l.slice(0, 13)), ['::error file=']);
+    assert.ok(!r.out.includes('##['), r.out);
     assert.equal(command(path.join(dir, 'missing')).status, 2);
   } finally {
     await rm(dir, { recursive: true });

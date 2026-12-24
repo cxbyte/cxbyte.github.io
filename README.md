@@ -107,7 +107,8 @@ Every other language is skipped and counted in the last line.
 
 A snippet that is incomplete on purpose (`...` for the parts left out, for instance) can be left out with a comment on
 the line right before its fence, with no blank line between (#101). Use it only for that: a mistake is fixed, not
-skipped. The last line of the check counts these blocks apart.
+skipped. The check names each such block and counts them apart. The comment is invisible on the page and in the feeds;
+the Markdown copy of a post (`/blog/<slug>.md`) shows it.
 
 ````md
 <!-- code-check: skip -->
