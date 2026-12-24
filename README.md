@@ -160,6 +160,14 @@ subset) lacks, such as Cyrillic or CJK.
   (same `@id`, `name` and `url`). A `publisher`, if added, needs a `@type` and a `name` and must be the same on every post.
 - The home page and About carry no Article.
 
+## Flaky tests
+
+CI runs the Node tests (`scripts/`, `mcp/`, `worker/`) through `scripts/node-test-rerun.mjs` (#112): a test file that
+fails is run once more in a fresh process. Green on the rerun, with every test that had failed, is a *flaky* file: the job
+stays green, and the file is listed under "Flaky tests" in the job summary and as a "Flaky test" warning. Red twice, a crash
+or a file that does not load fails the job. Build steps and the `check:*` scripts are never rerun. Locally,
+`npm run test:scripts` runs the tests without a rerun.
+
 ## Lighthouse budget
 
 `npm run check:lighthouse` (after a build, also in CI on every PR; #26) serves `dist/` locally and runs Lighthouse
