@@ -4,6 +4,8 @@
 
 Closes #
 
+<!-- The layout changes on purpose? Add the label `visual-change`, or the visual check stays red (README, "Visual check"). -->
+
 <!-- article-checklist -->
 ## Article checklist
 
