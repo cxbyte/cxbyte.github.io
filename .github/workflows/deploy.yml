@@ -51,7 +51,8 @@ jobs:
       - run: npm run check:llms
       # Article and Person JSON-LD must be present and well formed (#52).
       - run: npm run check:jsonld
-      # RSS and JSON Feed carry the full text of every post (#53).
+      # RSS and JSON Feed carry the full text of every post (#53); the RSS and the sitemaps are well-formed and the
+      # sitemap lists every published post (#27).
       - run: npm run check:feeds
       # Site search (#48): the static index lists every published post, /search/ uses no cookies or storage.
       - run: npm run check:search
