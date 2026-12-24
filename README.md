@@ -12,6 +12,7 @@ npm run check:links   # after a build: broken internal links fail; external ones
 npm run check:jsonld # after a build: every post has Article JSON-LD, home and About have Person
 npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post
 npm run check:posts  # after a build: front matter, alt text, links, personal data, canonical link and OG image of every post
+npm run check:code    # syntax of the code examples in posts and case studies: see "Code examples in posts" below
 npm run test:scripts  # every scripts/*.test.mjs
 npm run check:llms    # after a build: dist/llms.txt lists every published post, and each post has its /blog/<slug>.md
 npm run check:case-studies  # after a build: structure, post rules and built page of every case study
@@ -88,6 +89,22 @@ The custom domain comes from `public/CNAME`.
 
 `node scripts/code-blocks.mjs [--json] [file|dir ...]` lists the fenced code blocks of every post and case study: file,
 line, language and, with `--json`, the text (#99, epic #98). It reads Markdown with satteri, the parser Astro uses.
+
+`npm run check:code [-- file|dir ...]` (also in CI; #100) checks the syntax of each block and names the file, the line and
+the tool's message. Syntax only: no snippet is ever run.
+
+| Language | Checked with |
+|---|---|
+| `json` | `JSON.parse` |
+| `yaml`, `yml` | the `yaml` package |
+| `sh`, `bash`, `shell` | `shellcheck`, warnings and errors; not SC1090, SC2034, SC2154 and SC2164, which are about whole scripts |
+| `console` | the commands after `$ ` prompts, like `bash`; the output is ignored |
+| `go` | `gofmt -e`; a part of a file is fine, and so is any formatting |
+| `ts`, `typescript`, `js`, `javascript` | the TypeScript compiler, without types |
+| `python`, `py` | Python's `compile()` |
+
+Every other language is skipped and counted in the last line. Locally it needs `shellcheck`, `gofmt` and `python3` for
+the languages that are used; a missing tool ends the check with exit 2, never as a pass.
 
 ## External links
 
