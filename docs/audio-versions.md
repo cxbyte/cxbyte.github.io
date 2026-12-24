@@ -41,11 +41,11 @@ List price, before any free allowance. One post is the average of 9,157 characte
 | [Amazon Polly Generative](https://aws.amazon.com/polly/pricing/) | $30 per 1M | $0.27 | $1.65 | 100,000 a month, first 12 months | AWS account |
 | [Cloudflare Aura-2](https://developers.cloudflare.com/workers-ai/platform/pricing/) | $0.030 per 1,000 | $0.27 | $1.65 | 10,000 neurons a day, about 3,700 characters: less than one post | Cloudflare token; the paid Workers plan for a whole post in one day |
 | [Cloudflare MeloTTS](https://developers.cloudflare.com/workers-ai/platform/pricing/) | $0.0002 per minute of audio | under $0.01 | $0.01 | the same 10,000 neurons, about 9 hours of audio | Cloudflare token |
-| [ElevenLabs Flash](https://elevenlabs.io/pricing/api) | $0.04 per 1,000 | $0.37 | $2.20 | about 10 minutes a month, [non-commercial, with "elevenlabs.io" in the title](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) | account and key |
-| [ElevenLabs v3 or Multilingual v2](https://elevenlabs.io/pricing/api) | $0.08 per 1,000 | $0.73 | $4.40 | the same | account and key |
+| [ElevenLabs v4 Turbo or Flash](https://elevenlabs.io/pricing/api) | $0.04 per 1,000 | $0.37 | $2.20 | 20,000 characters, about 20 minutes; [non-commercial, with "elevenlabs.io" in the title](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) | account and key |
+| [ElevenLabs v4 or v3](https://elevenlabs.io/pricing/api) | $0.08 per 1,000 | $0.73 | $4.40 | 10,000 characters, about 10 minutes; the same terms | account and key |
 
 A new post every week is about 476,000 characters a year: $0 with Kokoro or inside Google's allowance, about $38 at
-ElevenLabs' price for v3. Money doesn't decide this. The voice, and one more account to look after, do.
+ElevenLabs' price for v4. Money doesn't decide this. The voice, and one more account to look after, do.
 
 Left out:
 
@@ -76,7 +76,8 @@ the site gets near either Pages limit, the files move to R2 and only the address
    code example here in the post", a table "There is a table here". A short list says how to pronounce names such as MCP,
    launchd and pmset.
 2. **Audio.** When a post is merged, the deploy build makes an MP3 only if the text is new: its hash is part of the file
-   name in the release. If that step fails, the site is published anyway and the post has no player.
+   name in the release. Uploading there needs `contents: write`, which the deploy workflow does not have, so this is a
+   separate job with that right only. If that step fails, the site is published anyway and the post has no player.
 3. **Player.** `<audio controls preload="none">` under the date line, labelled "Listen (AI voice), 11 min". It needs no
    script, and nothing is downloaded until someone presses play. The label stays whichever voice is used.
 4. **RSS.** `@astrojs/rss` takes `enclosure: { url, length, type: 'audio/mpeg' }` on an item, with `length` in bytes.
@@ -87,13 +88,15 @@ Not included: a podcast listing, which needs its own feed tags and cover image. 
 
 ## Decisions for Andrey
 
-1. Try Kokoro on one post, `mac-server-lid-closed`, and listen? That needs a yes to installing the `kokoro` Python package
-   and its model in a workflow. Nothing is published.
+1. Try Kokoro on one post, `mac-server-lid-closed`, and listen? That needs a yes to installing, in a workflow, the `kokoro` Python
+   package with its model, the system package `espeak-ng` it uses for unknown words, and `ffmpeg` to write the MP3. Nothing is published.
 2. If it sounds good: switch it on for all posts, or only for new ones?
 
 ## Not checked
 
 - No voice has been listened to. Nothing above is a judgement of quality.
 - Kokoro's speed on a GitHub runner: its pages give no figure.
-- The Google and Azure prices come from copies of their pages saved in October 2026. Look again before paying for either.
+- The Google and Azure prices and the GitHub limits come from copies of their pages saved in October 2026. Look again
+  before relying on them.
+- Whether ElevenLabs renews its free allowance every month for API use.
 - Seeking in long files on GitHub Pages, in Safari above all: try it with the first file.
