@@ -141,7 +141,12 @@ test('the command: exit 0 clean, 1 with file and line of each error, 2 when a to
     await writeFile(path.join(dir, 'good.md'), src('```json', '{}', '```', '', '```md', '# x', '```'));
     let r = command(dir);
     assert.equal(r.status, 0, r.out);
-    assert.match(r.out, /checked: 1 \(json 1\); skipped: 1 \(md 1\)/);
+    assert.match(r.out, /checked: 1 \(json 1\); skipped by language: 1 \(md 1\); skipped by marker: 0/);
+
+    await writeFile(path.join(dir, 'marked.md'), src('<!-- code-check: skip -->', '```json', '{ ... }', '```'));
+    r = command(dir);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /checked: 1 \(json 1\); .*skipped by marker: 1 \(json 1\)/);
 
     const post = path.join(dir, 'post.md');
     await writeFile(post, src('---', 'title: x', '---', '', '- step', '', '  ```json', '  {"a": 1,}', '  ```', '', '```yaml', 'a: [', '```'));

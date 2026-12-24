@@ -9,6 +9,7 @@
 //   ts, typescript, js, javascript  the TypeScript compiler, one file at a time, no types
 //   python, py                    Python's own compile(), as py_compile does
 // Any other language (zsh, which shellcheck can't read, md, text, none) is skipped and counted.
+// A block right under the comment <!-- code-check: skip --> is not checked either (#101), only counted.
 // Usage: node scripts/check-code.mjs [file|dir ...]    (default: src/content/blog and src/content/case-studies)
 // Exit 0 clean, 1 on a syntax error, 2 when the check itself could not run, for instance with a tool missing.
 import { spawnSync } from 'node:child_process';
@@ -217,20 +218,21 @@ const counts = (byLang) => {
 async function main() {
   const targets = process.argv.slice(2);
   const checked = new Map();
-  const skipped = new Map();
+  const skipped = new Map(); // by language
+  const marked = new Map(); // by the skip comment
   let problems = 0;
   for (const block of await listBlocks(targets.length ? targets : DIRS)) {
-    const found = await checkBlock(block).catch((e) => {
+    const found = block.skip ? null : await checkBlock(block).catch((e) => {
       throw new Error(`${block.file}:${block.line}: ${block.lang}: ${e.message}`);
     });
-    const tally = found ? checked : skipped;
+    const tally = block.skip ? marked : found ? checked : skipped;
     tally.set(block.lang, (tally.get(block.lang) ?? 0) + 1);
     for (const p of found ?? []) {
       console.log(format({ ...block, ...p }, process.env.GITHUB_ACTIONS === 'true'));
       problems++;
     }
   }
-  console.log(`code blocks checked: ${counts(checked)}; skipped: ${counts(skipped)}`);
+  console.log(`code blocks checked: ${counts(checked)}; skipped by language: ${counts(skipped)}; skipped by marker: ${counts(marked)}`);
   if (problems) {
     console.error(`code check failed: ${problems} problem(s)`);
     process.exitCode = 1;
