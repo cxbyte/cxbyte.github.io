@@ -10,7 +10,7 @@ npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
 npm run check:links   # after a build: broken internal links fail; external ones: see "External links" below
 npm run check:jsonld # after a build: every post has Article JSON-LD, home and About have Person
-npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post
+npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post; the sitemap lists every post
 npm run check:posts  # after a build: front matter, alt text, links, personal data, canonical link and OG image of every post
 npm run test:scripts  # tests of scripts/check-posts.mjs
 npm run check:llms    # after a build: dist/llms.txt lists every published post, and each post has its /blog/<slug>.md
