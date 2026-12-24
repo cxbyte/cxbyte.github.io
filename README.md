@@ -54,7 +54,7 @@ No server, no cookies, no browser storage, no external service. The search box o
 2. Fill in the front matter and write the post in Markdown.
 3. Set `draft: false`. The post appears at `/blog/<slug>/`, in `/rss.xml` and in `/feed.json` (both with the full text).
 
-The page adds the reading time (words of prose, 220 a minute) and, for a post of at least 1,200 words with four or more
+The page adds the reading time (words outside code blocks, 220 a minute) and, for a post of at least 1,200 such words with four or more
 `##` sections, a table of contents; both come from `src/lib/reading.mjs` and stay out of the feeds and the `.md` version.
 Set `updatedDate` in the front matter only when a published post changed in substance (a new section, a corrected fact):
 the page then shows "updated …". A typo fix gets no date, and Git history is never used for it.
@@ -189,7 +189,7 @@ A post page adds a few things the Markdown doesn't have (#125-#129): contents, r
 with the site, and, in the browser, a Copy button on every code block and SVG diagrams that open large on tap
 (`src/components/ArticleTools.astro`, also on case studies; no dependency). With JavaScript off there are no buttons and
 the text is whole. `npm run check:article-ui` (after a build; in CI the job `browser`) uses all of it in Chromium the way
-a reader does, by tap and from the keyboard, and fails when any of it shows up in the feeds or in a `.md` version.
+a reader does, by tap and from the keyboard, compares the contents and the minutes with `src/lib/reading.mjs`, and fails when any of it shows up in the feeds or in a `.md` version.
 
 ## Phone width check
 

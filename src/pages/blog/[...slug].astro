@@ -16,6 +16,7 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content, headings } = await render(post);
+const html = post.rendered?.html ?? '';
 const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean).join(', ');
 ---
 
@@ -25,9 +26,9 @@ const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean)
     <p class="muted mono">
       <time datetime={post.data.pubDate.toISOString()}>{when(post.data.pubDate)}</time>
       {post.data.updatedDate && <> · updated <time datetime={post.data.updatedDate.toISOString()}>{when(post.data.updatedDate)}</time></>}
-      {` · ${readingMinutes(post.body ?? '')}\u00a0min\u00a0read`}
+      {` · ${readingMinutes(html)}\u00a0min\u00a0read`}
     </p>
-    <Toc entries={tocEntries(post.body ?? '', headings)} />
+    <Toc entries={tocEntries(html, headings)} />
     <Content />
     <TagList tags={post.data.tags} />
     <p class="subscribe">Want the next post? Subscribe by <a href="/rss.xml">RSS</a> or <a href="/feed.json">JSON Feed</a>: paste the link into any feed reader.</p>

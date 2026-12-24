@@ -13,6 +13,12 @@
     status.className = 'visually-hidden';
     status.setAttribute('role', 'status');
     article.append(status);
+    let statusTimer = 0;
+    const say = (text: string) => {
+      status.textContent = ''; // so that the same word is read out again
+      clearTimeout(statusTimer);
+      statusTimer = window.setTimeout(() => (status.textContent = text), 50);
+    };
 
     for (const pre of article.querySelectorAll('pre')) {
       const box = document.createElement('div');
@@ -31,12 +37,9 @@
           result = 'Copy failed';
         }
         button.textContent = result;
-        status.textContent = result;
+        say(result);
         clearTimeout(timer);
-        timer = window.setTimeout(() => {
-          button.textContent = 'Copy';
-          status.textContent = '';
-        }, 2000);
+        timer = window.setTimeout(() => (button.textContent = 'Copy'), 2000);
       });
       pre.replaceWith(box);
       box.append(button, pre);
@@ -57,13 +60,16 @@
     view.tabIndex = 0; // arrow keys scroll it
     view.setAttribute('role', 'group');
     view.setAttribute('aria-label', 'Diagram, scrollable');
-    dialog.append(close, view);
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.append(close);
+    dialog.append(bar, view);
     document.body.append(dialog);
 
     let opener: HTMLElement | undefined;
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) dialog.close(); // the backdrop: everything inside is covered by the children
+      if (e.target === dialog) dialog.close(); // the backdrop: the bar and the view cover all of the dialog
     });
     dialog.addEventListener('close', () => {
       view.replaceChildren();
@@ -99,15 +105,21 @@
   @media screen and (scripting: enabled) {
     .prose pre { padding-top: 2.6rem; }
     .prose :not(a) > img[src$='.svg'] { display: block; margin-bottom: 1.8rem; }
+    .prose :has(> img[src$='.svg']) { display: flow-root; } /* or that margin merges with the paragraph's */
+  }
+  /* The same room again for browsers that don't know (scripting: enabled), such as Safari 16. */
+  @media screen {
+    .code-box pre { padding-top: 2.6rem; }
+    .diagram img { margin-bottom: 1.8rem; }
   }
   .code-box { position: relative; margin: 1em 0; }
   .code-box pre { margin: 0; }
-  .copy, .diagram-dialog > button {
+  .copy, .diagram-dialog button {
     font: 0.8rem/1.4 var(--font); color: var(--text); background: var(--surface);
     border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.65rem; cursor: pointer;
   }
   .copy { position: absolute; top: 0.5rem; right: 0.5rem; }
-  .copy:hover, .diagram-dialog > button:hover { border-color: var(--accent); color: var(--accent); }
+  .copy:hover, .diagram-dialog button:hover { border-color: var(--accent); color: var(--accent); }
   @media print { .copy, .diagram .hint { display: none; } }
 
   .diagram { display: block; position: relative; width: 100%; text-align: left; margin: 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
@@ -121,7 +133,9 @@
   }
   .diagram-dialog[open] { display: flex; flex-direction: column; }
   .diagram-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
-  .diagram-dialog > button { align-self: flex-end; margin: 0.6rem; padding: 0.4rem 1rem; }
+  .diagram-dialog .bar { padding: 0.6rem; text-align: right; }
+  .diagram-dialog button { padding: 0.4rem 1rem; }
+  .diagram-dialog .view:focus-visible { outline-offset: -2px; } /* inside: the dialog would clip it */
   .diagram-dialog .view { overflow: auto; overscroll-behavior: contain; min-height: 0; }
   /* Never narrower than the diagrams are drawn (about 760 px), so labels are readable on a phone; it scrolls. */
   .diagram-dialog .view img { display: block; width: max(100%, 56rem); height: auto; max-width: none; }
