@@ -51,7 +51,8 @@ jobs:
       # Site search (#48): the static index lists every published post, /search/ uses no cookies or storage.
       - run: npm run check:search
       # Every post: front matter, alt text, link hygiene, personal data, canonical link and OG image (#41).
-      - run: npm run test:scripts
+      # A test file that fails is rerun once: green on the rerun is listed as flaky, red twice fails the job (#112).
+      - run: node scripts/node-test-rerun.mjs scripts/*.test.mjs
       - run: npm run check:posts
       # Case studies (#81): structure (Problem, How it works with a diagram, Approach, Result, links), the post rules,
       # the built page. Then a second build with drafts (dist-preview/, never uploaded) checks the template like a
@@ -68,9 +69,11 @@ jobs:
       - run: npm run check:lighthouse
       # The blog MCP server has its own package; its tests use a fake site, no network (#54).
       - run: npm ci --prefix mcp
-      - run: npm test --prefix mcp
+      - run: node ../scripts/node-test-rerun.mjs test/*.test.mjs
+        working-directory: mcp
       # The remote endpoint (Cloudflare Worker, #66): no dependencies, tests use a fake site. Nothing is deployed from here.
-      - run: npm test --prefix worker
+      - run: node ../scripts/node-test-rerun.mjs test/*.test.mjs
+        working-directory: worker
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:

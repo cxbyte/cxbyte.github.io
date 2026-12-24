@@ -12,7 +12,7 @@ npm run check:links   # after a build: broken internal links fail; external ones
 npm run check:jsonld # after a build: every post has Article JSON-LD, home and About have Person
 npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post
 npm run check:posts  # after a build: front matter, alt text, links, personal data, canonical link and OG image of every post
-npm run test:scripts  # tests of scripts/check-posts.mjs
+npm run test:scripts  # every scripts/*.test.mjs
 npm run check:llms    # after a build: dist/llms.txt lists every published post, and each post has its /blog/<slug>.md
 npm run check:case-studies  # after a build: structure, post rules and built page of every case study
 npm run build:preview  # the site with drafts (case-study template included) into dist-preview/, never deployed
@@ -123,6 +123,14 @@ subset) lacks, such as Cyrillic or CJK.
   page's canonical URL, `mainEntityOfPage` points at it, `image` is on the site origin. `author` is the site's Person
   (same `@id`, `name` and `url`). A `publisher`, if added, needs a `@type` and a `name` and must be the same on every post.
 - The home page and About carry no Article.
+
+## Flaky tests
+
+CI runs the Node tests (`scripts/`, `mcp/`, `worker/`) through `scripts/node-test-rerun.mjs` (#112): a test file that
+fails is run once more in a fresh process. Green on the rerun, with every test that had failed, is a *flaky* file: the job
+stays green, and the file is listed under "Flaky tests" in the job summary and as a "Flaky test" warning. Red twice, a crash
+or a file that does not load fails the job. Build steps and the `check:*` scripts are never rerun. Locally,
+`npm run test:scripts` runs the tests without a rerun.
 
 ## Lighthouse budget
 
