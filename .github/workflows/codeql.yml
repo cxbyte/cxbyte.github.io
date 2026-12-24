@@ -1,0 +1,42 @@
+name: CodeQL
+
+# CodeQL code scanning (#36), free here because the repo is public: every PR, every push to master, and weekly, since
+# new queries can find something in unchanged code. It covers the site, the check scripts, the MCP server and the
+# Worker. Results go to the Security tab (Code scanning). This is the advanced setup, a workflow file: leave
+# «Default setup» off in the repo settings, GitHub refuses results from both at once.
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  schedule:
+    - cron: "47 14 * * 1" # Mondays 14:47 UTC (6:47 Pacific)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a PR cancels the older run of this workflow for that PR (cxbyte/avatar#346, epic
+# cxbyte/avatar#345). Any other event would get its own group (the run id), so it is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # upload the results
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:javascript-typescript
