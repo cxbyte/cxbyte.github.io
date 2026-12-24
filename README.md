@@ -10,7 +10,7 @@ npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
 npm run check:links   # after a build: broken internal links fail; external ones: see "External links" below
 npm run check:jsonld # after a build: every post has Article JSON-LD, home and About have Person
-npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post
+npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post; the sitemap lists every post
 npm run check:posts  # after a build: front matter, alt text, links, personal data, canonical link and OG image of every post
 npm run check:code    # syntax of the code examples in posts and case studies: see "Code examples in posts" below
 npm run test:scripts  # every scripts/*.test.mjs
@@ -44,6 +44,7 @@ No server, no cookies, no browser storage, no external service. The search box o
 | Experience, strengths, tools | `src/data/experience.ts` |
 | Projects | `src/data/projects.ts` |
 | Blog posts | `src/content/blog/*.md` |
+| Post series: intro of the tag page, link to the previous post | `src/lib/series.mjs` |
 | Project pages | `src/content/projects/*.md` |
 | Case studies | `src/content/case-studies/*.md` |
 | Styles | `src/styles/global.css` |
@@ -244,6 +245,9 @@ that does not answer 200 fails the run. To change a page, width or theme, edit t
   its base branch, screenshots both with the PR's script and settings (the base side with `--allow-missing`, so a page
   the PR adds shows as *added*), and runs the compare. The job is **red when a page changed** and green otherwise. The
   run summary has a table of the pages that differ and a link to the artifact `visual` (kept 14 days): `before/`
-  (master), `after/` (the PR) and `diff/`, where `diff/index.html` shows master, PR and diff side by side. Until #90
-  adds a label for intended changes, a PR that changes the layout on purpose stays red here, and the review reads the
-  diffs before merging.
+  (master), `after/` (the PR) and `diff/`, where `diff/index.html` shows master, PR and diff side by side.
+- **Intended changes (#90):** a PR that changes the layout on purpose gets the label `visual-change`. The job runs the
+  same way and uploads the same images, but a changed page no longer fails it; the review opens `diff/index.html`
+  before approving and says so. The label is the only way past a changed page. If the job is already red, add the label
+  and re-run the failed job (`gh pr edit N --add-label visual-change`, then "Re-run failed jobs"). Only people with
+  access to the repo can set labels.

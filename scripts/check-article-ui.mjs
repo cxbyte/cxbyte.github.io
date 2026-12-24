@@ -89,7 +89,7 @@ async function checkDiagrams(page, widths) {
       assert.ok(await dialog.isVisible(), 'a tap inside the dialog, next to Close, leaves it open');
       await close();
       assert.ok(!(await dialog.isVisible()), `diagram ${i + 1} closes, way ${k + 1}`);
-      assert.ok(await button.evaluate((el) => el === document.activeElement), 'focus goes back to the diagram');
+      await page.waitForFunction((el) => el === document.activeElement, await button.elementHandle()); // focus goes back
     }
   }
   return n;

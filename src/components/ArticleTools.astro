@@ -71,9 +71,10 @@
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) dialog.close(); // the backdrop: the bar and the view cover all of the dialog
     });
+    // Safari doesn't focus a button on click, so it has nothing to go back to by itself. The event comes a moment after
+    // the dialog closed: by then the reader may have opened the next diagram, which keeps its focus.
     dialog.addEventListener('close', () => {
-      view.replaceChildren();
-      opener?.focus(); // Safari doesn't focus a button on click, so it has nothing to go back to by itself
+      if (!dialog.open) opener?.focus();
     });
 
     for (const img of diagrams) {
