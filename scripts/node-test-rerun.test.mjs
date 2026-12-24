@@ -89,7 +89,8 @@ test('when Node itself is killed or interrupted, a flaky file does not make the 
   for (const signal of ['SIGKILL', 'SIGINT']) {
     const r = run(t, {
       'a.test.mjs': once('mark', "test('t', () => { if (first) throw new Error('x'); });"),
-      'b.test.mjs': `test('ok', () => {});\ntest('t', async () => { await new Promise((r) => setTimeout(r, 1500)); process.kill(process.ppid, '${signal}'); await new Promise((r) => setTimeout(r, 500)); });`,
+      // One test is over, and Node has told so, before the signal; its name must not pass for an empty file.
+      'b.test.mjs': `test('b.test.mjs', () => {});\ntest('wait', () => new Promise((r) => setTimeout(r, 200)));\ntest('t', async () => { await new Promise((r) => setTimeout(r, 1500)); process.kill(process.ppid, '${signal}'); await new Promise((r) => setTimeout(r, 500)); });`,
     });
     assert.equal(r.exit, 1, `${signal}\n${r.out}`);
   }

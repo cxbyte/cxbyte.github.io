@@ -39,7 +39,8 @@ export default async function* reporter(source) {
         kind: 'result',
         ok: type === 'test:pass',
         test: [...(open.get(data.file) ?? []).slice(0, data.nesting), data.name].join(' > '),
-        name: data.name,
+        // Node reports a file without tests as one passed test: named after the file, at its very start.
+        empty: path.basename(data.name) === path.basename(data.file ?? '') && data.line === 1 && data.column === 1,
         skipped: data.skip !== undefined || data.todo !== undefined,
         // Set only on the entry that Node adds for a whole file whose process ended badly.
         crashed: error?.exitCode !== undefined || error?.signal !== undefined,
@@ -89,9 +90,7 @@ export function read(results) {
     if (r.kind === 'finished') finished.add(r.file);
     if (r.kind === 'stray') crashed.add(r.file);
     if (r.kind !== 'result') continue;
-    // Node reports a file without tests as one passed test named after the file.
-    const wholeFile = r.crashed || (r.ok && r.file && path.basename(r.file) === path.basename(r.name));
-    if (!wholeFile) {
+    if (!r.crashed && !r.empty) {
       tests += 1;
       started.add(r.file);
     }
