@@ -2,6 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import PostList from '../../../components/PostList.astro';
 import { getTags } from '../../../data/posts';
+import { SERIES } from '../../../lib/series.mjs';
 
 export async function getStaticPaths() {
   const tags = await getTags();
@@ -9,10 +10,12 @@ export async function getStaticPaths() {
 }
 
 const { tag } = Astro.props;
+const intro = SERIES[tag.slug]?.intro;
 ---
 
-<Base title={`Posts tagged “${tag.name}”`} description={`Articles by Andrey Petrov tagged ${tag.name}.`}>
+<Base title={`Posts tagged “${tag.name}”`} description={intro ?? `Articles by Andrey Petrov tagged ${tag.name}.`}>
   <h1>Posts tagged “{tag.name}”</h1>
   <p class="muted"><a href="/blog/tags/">All tags</a> · <a href="/blog/">All posts</a></p>
+  {intro && <p>{intro}</p>}
   <PostList posts={tag.posts} />
 </Base>
