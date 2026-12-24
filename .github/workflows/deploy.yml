@@ -135,7 +135,7 @@ jobs:
           npm run check:visual -- --compare .visual/before .visual/after --diff .visual/diff --summary "$GITHUB_STEP_SUMMARY" "${accept[@]}"
       - id: upload
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: visual
           path: .visual
