@@ -12,16 +12,16 @@ export const DIRS = ['src/content/blog', 'src/content/case-studies'];
 
 // codeBlocks returns [{ line, lang, text }] for one Markdown source, in order. line is the line of the opening fence
 // (1-based), so line n of text is line + n of the file. lang is the first word of the info string in lower case,
-// '' when there is none. text has the container's indentation removed and no final newline.
+// '' when there is none (cut at any whitespace: an entity like &#10; in the info string is decoded). text has the container's indentation removed and no final newline.
 export function codeBlocks(src) {
-  const lines = src.split(/\r?\n/);
+  const lines = src.split(/\r\n|\r|\n/); // the parser's own line endings, or the line numbers drift
   const blocks = [];
   const walk = (node) => {
     if (node.type === 'code') {
       const { line, column } = node.position.start;
       // Indented code has the same node type, but starts with its spaces, not with ``` or ~~~.
       if (/^(?:```|~~~)/.test(lines[line - 1].slice(column - 1))) {
-        blocks.push({ line, lang: (node.lang ?? '').toLowerCase(), text: node.value.replace(/\r\n/g, '\n') });
+        blocks.push({ line, lang: (node.lang ?? '').trim().split(/\s/)[0].toLowerCase(), text: node.value.replace(/\r\n?/g, '\n') });
       }
     }
     for (const child of node.children ?? []) walk(child);
