@@ -30,7 +30,12 @@ const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean)
     <Toc entries={tocEntries(post.body ?? '', headings)} />
     <Content />
     <TagList tags={post.data.tags} />
+    <p class="subscribe">Want the next post? Subscribe by <a href="/rss.xml">RSS</a> or <a href="/feed.json">JSON Feed</a>: paste the link into any feed reader.</p>
     <p class="muted mono"><a href={`/blog/${post.id}.md`} rel="alternate" type="text/markdown">Markdown version</a></p>
   </article>
   <ArticleTools />
 </Base>
+
+<style>
+  .subscribe { margin: 2rem 0 1rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+</style>
