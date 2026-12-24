@@ -121,6 +121,14 @@ test('a test is known by its suites: another one with the same name does not sta
   assert.deepEqual([r.exit, r.warnings], [1, []], r.out);
 });
 
+test('a failed test of a helper module fails the job: rerun alone, the helper would prove nothing', (t) => {
+  const r = run(t, {
+    'helper.mjs': "test('from a helper', () => { if (globalThis.bad) throw new Error('x'); });",
+    'a.test.mjs': "globalThis.bad = true; await import('./helper.mjs');",
+  }, ['a.test.mjs']);
+  assert.deepEqual([r.exit, r.reruns, r.warnings], [1, [], []], r.out);
+});
+
 test('no files and no tests are errors, not green', (t) => {
   assert.equal(run(t, {}).exit, 2);
   assert.equal(run(t, { 'empty.test.mjs': '' }).exit, 2);

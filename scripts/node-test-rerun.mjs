@@ -135,8 +135,13 @@ function main(files) {
   for (const f of crashed) console.error(`node-test-rerun: ${label(f)} crashed or did not run to its end`);
   let broken = ![0, 1].includes(first.status) || crashed.size > 0 || silent.length > 0 || failed.size === 0;
   const flaky = [];
+  const given = new Set(files.map((f) => path.resolve(f)));
   for (const [file, names] of failed) {
     if (crashed.has(file)) continue;
+    if (!given.has(file)) { // a test in a helper module: Node does not say which test file ran it, so nothing to rerun
+      broken = true;
+      continue;
+    }
     console.log(`\n--- rerun ${label(file)}`);
     if (passedNow(runTests([file]), file, names)) flaky.push(label(file));
     else broken = true;
