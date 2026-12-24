@@ -56,6 +56,14 @@ jobs:
           grep -o 'A weekly log[^<]*' dist/blog/tags/devlog/index.html
           cp -r dist /tmp/broken; sed -i 's#https://cxbyte.com/blog/private-mcp-hub/#https://cxbyte.com/x/#' /tmp/broken/sitemap-0.xml
           if node scripts/check-feeds.mjs /tmp/broken; then exit 1; fi
+          cp dist/sitemap-0.xml /tmp/broken/sitemap-0.xml
+          python3 - <<'PY'
+          import re
+          p='/tmp/broken/rss.xml'; s=open(p).read()
+          s=re.sub(r'<item>(?:(?!</item>).)*<link>https://cxbyte.com/blog/private-mcp-hub/</link>.*?</item>','',s,flags=re.S); open(p,'w').write(s)
+          print('mentions left:', s.count('/blog/private-mcp-hub/'))
+          PY
+          if node scripts/check-feeds.mjs /tmp/broken; then exit 1; fi
       # Site search (#48): the static index lists every published post, /search/ uses no cookies or storage.
       - run: npm run check:search
       # Every post: front matter, alt text, link hygiene, personal data, canonical link and OG image (#41).
