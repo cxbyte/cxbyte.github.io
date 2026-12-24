@@ -1,4 +1,4 @@
-# source: cxbyte/avatar .github/scripts/post-merge.py 4f3fa4dd2743c2f89922c88ade44d04a55c8dae3
+# source: cxbyte/avatar .github/scripts/post-merge.py 8755cfc370d3a8f9eedf9b09fdfc357785e67d35
 #!/usr/bin/env python3
 """Check main after a merge, and roll a broken merge back (cxbyte/avatar#135, #136). Rules: rules/post-merge.md.
 
@@ -58,15 +58,25 @@ ARTICLE_DIR = "src/content/blog/"
 MERGE_FAULT = {"failure", "timed_out"}
 SKIPPED = {"cancelled", "skipped"}
 PROBE_TRIES, PROBE_WAIT = 3, 30  # a fresh Pages deploy or a hub restart can take a minute
+API_WAITS = (5, 15)  # seconds before the second and the third try of a dropped GitHub call
+# gh's stderr when the connection dropped before the answer (Go's «Patch "https://...": unexpected EOF») or inside it
+# (a bare «unexpected EOF»), and for a 5xx: «gh: Bad Gateway (HTTP 502)», or «gh: HTTP 502» when the body is not JSON
+DROPPED = re.compile(r'(?m)^(?:Get|Patch) "https?://|^error connecting to |^unexpected EOF$|^gh: (?:.*\()?HTTP 5\d\d\)?$')
 
 
 class GH:
     """Thin wrapper over `gh api`. Tests replace it with a fake that has the same methods."""
 
     def _api(self, *args, data=None):
+        """One call, repeated when the connection dropped. A POST is not repeated: it may have gone through before
+        the drop, and a second one would leave a double comment, issue or re-run (avatar#373)."""
         cmd = ["gh", "api", *args] + (["--input", "-"] if data is not None else [])
-        r = subprocess.run(cmd, input=json.dumps(data) if data is not None else None,
-                           capture_output=True, text=True)
+        for wait in (*(() if "POST" in args else API_WAITS), None):
+            r = subprocess.run(cmd, input=json.dumps(data) if data is not None else None,
+                               capture_output=True, text=True)
+            if not r.returncode or wait is None or not DROPPED.search(r.stderr):
+                break
+            time.sleep(wait)
         if r.returncode:
             raise RuntimeError(r.stderr.strip() or f"gh api {' '.join(args)} failed")
         return json.loads(r.stdout) if r.stdout.strip() else None
@@ -116,8 +126,10 @@ class GH:
             self._api("-X", "POST", f"repos/{repo}/labels",
                       data={"name": LABEL, "color": LABEL_COLOR, "description": LABEL_DESC})
         except RuntimeError as e:
-            if "already_exists" not in str(e) and "already exists" not in str(e):
-                raise
+            try:  # gh says only «Validation Failed (HTTP 422)» for a label that exists, so look it up
+                self._api(f"repos/{repo}/labels/{LABEL}")
+            except RuntimeError:
+                raise e from None
 
     def create_issue(self, repo, title, body, labels):
         return self._api("-X", "POST", f"repos/{repo}/issues", data={"title": title, "body": body, "labels": labels})

@@ -1,0 +1,23 @@
+# Rules for .github/scripts/issue-triage.py (cxbyte/avatar#208); what triage does: rules/triage.md in cxbyte/avatar.
+# `default_priority`, then `rules` in order; the first rule that matches sets the priority and/or the epic.
+# A rule matches when every field it has matches: author (login), label, title_prefix, title_words (all in the title).
+# With no rule, an "Area:" title prefix is compared with the titles of the open epics, so an epic needs a rule here only
+# when its name differs from the prefix. A rule whose epic is closed sets no epic.
+# P3 by default: issues here are mostly ideas for the site, and auto-pickup takes none of them.
+cxbyte/cxbyte.github.io:
+  default_priority: P3
+  rules:
+    - label: post-merge-failed
+      priority: P1
+    - label: dependencies
+      priority: P2
+    - label: idea
+      priority: P2
+    - title_prefix: "Visual check:"
+      epic: 86
+    - title_prefix: "Case study:"
+      epic: 80
+    - title_prefix: "Analytics:"
+      epic: 44
+    - title_prefix: "Crosspost"
+      epic: 42
