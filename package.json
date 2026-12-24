@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "check:links": "node scripts/check-links.mjs",
     "check:posts": "node scripts/check-posts.mjs",
+    "check:code": "node scripts/check-code.mjs",
     "check:case-studies": "node scripts/check-case-studies.mjs",
     "test:scripts": "node --test scripts/*.test.mjs",
     "check:llms": "node scripts/check-llms.mjs",
@@ -31,6 +32,9 @@
     "fast-xml-parser": "^5.12.1",
     "pixelmatch": "8.0.0",
     "playwright": "1.66.1",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "satteri": "^0.11.7",
+    "typescript": "^6.0.3",
+    "yaml": "^2.9.1"
   }
 }

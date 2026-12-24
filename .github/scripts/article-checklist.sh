@@ -3,6 +3,7 @@
 # 1. Skips PRs that touch no post or case study (#81) (only templates, or files that are neither).
 # 2. Adds the checklist to the PR description when its marker is missing.
 # 3. Fails while a "- [ ]" box after the marker is unticked.
+# What CI checks by itself (npm run check:posts, check:code for the code examples) is listed in the checklist text.
 # Env: GH_TOKEN, BASE_REF, PR_NUMBER. Needs the full history (checkout fetch-depth: 0).
 set -euo pipefail
 
