@@ -10,9 +10,10 @@ npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
 npm run check:links   # after a build: broken internal links fail; external ones: see "External links" below
 npm run check:jsonld # after a build: every post has Article JSON-LD, home and About have Person
-npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post
+npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post; the sitemap lists every post
 npm run check:posts  # after a build: front matter, alt text, links, personal data, canonical link and OG image of every post
-npm run test:scripts  # tests of scripts/check-posts.mjs
+npm run check:code    # syntax of the code examples in posts and case studies: see "Code examples in posts" below
+npm run test:scripts  # every scripts/*.test.mjs
 npm run check:llms    # after a build: dist/llms.txt lists every published post, and each post has its /blog/<slug>.md
 npm run check:case-studies  # after a build: structure, post rules and built page of every case study
 npm run build:preview  # the site with drafts (case-study template included) into dist-preview/, never deployed
@@ -21,7 +22,7 @@ npm run check:search  # after a build: dist/search-index.json lists every publis
 
 ## Article PRs
 
-A PR that touches a post (`src/content/blog/*.md`, not `_template.md`) gets the article checklist added to its description automatically (`.github/workflows/article-checklist.yml`; the text is `.github/PULL_REQUEST_TEMPLATE/article.md`, also available with `?template=article.md`). The `checklist` check stays red until every box is ticked: those are the things a script cannot judge (does the preview read well, do the links say what the text says, is anything private in it). `npm run check:posts` in the build job covers the rest: front matter, kebab-case tags and file name, alt text, `http://` links, emails, phone numbers, home paths and private addresses, the canonical link and the OG image of each published post. Article PRs merge only on Andrey's yes.
+A PR that touches a post (`src/content/blog/*.md`, not `_template.md`) gets the article checklist added to its description automatically (`.github/workflows/article-checklist.yml`; the text is `.github/PULL_REQUEST_TEMPLATE/article.md`, also available with `?template=article.md`). The `checklist` check stays red until every box is ticked: those are the things a script cannot judge (does the preview read well, do the links say what the text says, is anything private in it). `npm run check:posts` and `npm run check:code` in the build job cover the rest: the syntax of the code examples, front matter, kebab-case tags and file name, alt text, `http://` links, emails, phone numbers, home paths and private addresses, the canonical link and the OG image of each published post. Article PRs merge only on Andrey's yes.
 
 ## Search
 
@@ -84,6 +85,41 @@ Pull requests build the site, check its links (`scripts/check-links.mjs`) and ru
 In the repository settings, **Pages → Build and deployment → Source** must be set to **GitHub Actions**.
 The custom domain comes from `public/CNAME`.
 
+## Code examples in posts
+
+`node scripts/code-blocks.mjs [--json] [file|dir ...]` lists the fenced code blocks of every post and case study: file,
+line, language and, with `--json`, the text (#99, epic #98). It reads Markdown with satteri, the parser Astro uses.
+
+`npm run check:code [-- file|dir ...]` (also in CI; #100) checks the syntax of each block and names the file, the line and
+the tool's message. Syntax only: no snippet is ever run.
+
+| Language | Checked with |
+|---|---|
+| `json` | `JSON.parse` |
+| `yaml`, `yml` | the `yaml` package |
+| `sh`, `bash`, `shell` | `shellcheck`, warnings and errors; not SC1090, SC2034, SC2154 and SC2164, which are about whole scripts |
+| `console` | the commands after `$ ` prompts, like `bash`; the output is ignored |
+| `go` | `gofmt -e`; a part of a file is fine, and so is any formatting |
+| `ts`, `typescript`, `js`, `javascript` | the TypeScript compiler, without types |
+| `python`, `py` | Python's `compile()` |
+
+Every other language is skipped and counted in the last line.
+
+A snippet that is incomplete on purpose (`...` for the parts left out, for instance) can be left out with a comment on
+the line right before its fence, with no blank line between (#101). Use it only for that: a mistake is fixed, not
+skipped. The check names each such block and counts them apart. The comment is invisible on the page and in the feeds;
+the Markdown copy of a post (`/blog/<slug>.md`) shows it.
+
+````md
+<!-- code-check: skip -->
+```json
+{ "servers": { ... } }
+```
+````
+
+Locally it needs `shellcheck`, `gofmt` and `python3` for
+the languages that are used; a missing tool ends the check with exit 2, never as a pass.
+
 ## External links
 
 `scripts/check-links.mjs` also checks external links (#72): HEAD then GET, a 15 s timeout, two retries with backoff,
@@ -124,6 +160,14 @@ subset) lacks, such as Cyrillic or CJK.
   (same `@id`, `name` and `url`). A `publisher`, if added, needs a `@type` and a `name` and must be the same on every post.
 - The home page and About carry no Article.
 
+## Flaky tests
+
+CI runs the Node tests (`scripts/`, `mcp/`, `worker/`) through `scripts/node-test-rerun.mjs` (#112): a test file that
+fails is run once more in a fresh process. Green on the rerun, with every test that had failed, is a *flaky* file: the job
+stays green, and the file is listed under "Flaky tests" in the job summary and as a "Flaky test" warning. Red twice, a crash
+or a file that does not load fails the job. Build steps and the `check:*` scripts are never rerun. Locally,
+`npm run test:scripts` runs the tests without a rerun.
+
 ## Lighthouse budget
 
 `npm run check:lighthouse` (after a build, also in CI on every PR; #26) serves `dist/` locally and runs Lighthouse
@@ -133,6 +177,18 @@ performance 0.90 and accessibility 0.90, a little under today's scores (1.00 and
 one noisy run does not. It needs Chrome (`CHROME_PATH`, or the one Lighthouse finds; GitHub's Ubuntu runners have it), uploads nothing and calls no
 external service. To change a threshold or a page, edit the budget file in a PR. Known: the color-contrast audit currently
 scores below 1 on every page, which is why accessibility sits at 0.94-0.95.
+
+## Security checks
+
+Both run on every pull request, on every push to `master` and weekly on Mondays (#36), on GitHub-hosted runners:
+
+- **gitleaks** (`.github/workflows/secrets.yml`): secrets in the PR's or the pushed commits; the weekly run reads the
+  whole history. A selftest first plants fake tokens in the repo's own folders and fails if one is missed, so the
+  allowlist in `.gitleaks.toml` can't hide a folder. The script is a copy of the one in cxbyte/avatar.
+- **CodeQL** (`.github/workflows/codeql.yml`): the `.js`, `.mjs` and `.ts` files of the site, the scripts, `mcp/` and
+  `worker/`; not the code inside `.astro` files, which it doesn't read. A serious new alert turns the check `CodeQL`
+  red (the job `codeql` only says that the scan ran); all alerts are in the Security tab under Code scanning. Keep the
+  *Default setup* off in the repository settings: GitHub rejects the workflow's results while it is on.
 
 ## Visual check
 
