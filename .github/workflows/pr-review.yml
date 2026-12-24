@@ -2,6 +2,7 @@ name: PR review
 
 # Key-free review before merge, same as cxbyte/avatar, cxbyte/mcp-hub and cxbyte/business-wizard
 # (cxbyte/avatar#113): a missing linked issue or a secret in added lines fails the check; a large diff only warns.
+# The script is a copy of cxbyte/avatar's (its first line names the commit): change it there first.
 # The model review runs in the Claude Code session that made the PR (skill project-task-flow, section 5).
 on:
   pull_request:
@@ -9,6 +10,12 @@ on:
 
 permissions:
   contents: read
+
+# A new push to a PR cancels the older run of this workflow for that PR (cxbyte/avatar#346, epic
+# cxbyte/avatar#345). Any other event would get its own group (the run id), so it is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pr-review:
@@ -23,4 +30,8 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          # What this repo needs differently from the shared script (cxbyte/avatar#409): a content site has no Go or
+          # shell tests to ask for, and the lock file is long and generated.
+          PR_REVIEW_TESTS_WARNING: skip
+          PR_REVIEW_SIZE_EXCLUDE: package-lock.json
         run: bash .github/scripts/pr-review.sh

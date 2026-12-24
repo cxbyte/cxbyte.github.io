@@ -18,3 +18,11 @@ package main
 
 func main() {}
 ```
+
+CI checks the syntax of the code blocks (`npm run check:code`). Only for a snippet that is
+incomplete on purpose, put this comment on the line right before its fence:
+
+<!-- code-check: skip -->
+```json
+{ "servers": { ... } }
+```
