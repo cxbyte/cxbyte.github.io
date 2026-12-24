@@ -1,17 +1,19 @@
 ---
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { getPosts } from '../../data/posts';
+import { getPosts, tagSlug } from '../../data/posts';
 import TagList from '../../components/TagList.astro';
 import { formatDate, formatTime } from '../../lib/dates';
 import { articleLd, personLd } from '../../lib/jsonld';
+import { previousInSeries } from '../../lib/series.mjs';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+  const slugsOf = (post: (typeof posts)[number]) => post.data.tags.map(tagSlug);
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post, previous: previousInSeries(posts, post, slugsOf) } }));
 }
 
-const { post } = Astro.props;
+const { post, previous } = Astro.props;
 const { Content } = await render(post);
 const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean).join(', ');
 ---
@@ -24,6 +26,7 @@ const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean)
       {post.data.updatedDate && <> · updated {when(post.data.updatedDate)}</>}
     </p>
     <Content />
+    {previous.map((p) => <p>{p.label}: <a href={`/blog/${p.post.id}/`}>{p.post.data.title}</a></p>)}
     <TagList tags={post.data.tags} />
     <p class="muted mono"><a href={`/blog/${post.id}.md`} rel="alternate" type="text/markdown">Markdown version</a></p>
   </article>
