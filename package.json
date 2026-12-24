@@ -18,7 +18,9 @@
     "check:og": "node scripts/check-og.mjs",
     "check:search": "node scripts/check-search.mjs",
     "check:lighthouse": "node scripts/check-lighthouse.mjs",
-    "check:visual": "node scripts/check-visual.mjs"
+    "check:visual": "node scripts/check-visual.mjs",
+    "check:article-ui": "node scripts/check-article-ui.mjs",
+    "check:width": "node scripts/check-width.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",

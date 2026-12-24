@@ -1,6 +1,7 @@
 ---
 import { getEntry, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import ArticleTools from '../../components/ArticleTools.astro';
 import { caseStudyPath, getCaseStudies } from '../../data/case-studies';
 import { formatDate } from '../../lib/dates';
 import { articleLd, personLd } from '../../lib/jsonld';
@@ -49,6 +50,7 @@ const image = `/og/case-studies/${entry.id}.png`;
       </nav>
     )}
   </article>
+  <ArticleTools />
 </Base>
 
 <style>

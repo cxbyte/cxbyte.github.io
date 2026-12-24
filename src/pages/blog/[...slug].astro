@@ -2,9 +2,12 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { getPosts, tagSlug } from '../../data/posts';
+import ArticleTools from '../../components/ArticleTools.astro';
 import TagList from '../../components/TagList.astro';
+import Toc from '../../components/Toc.astro';
 import { formatDate, formatTime } from '../../lib/dates';
 import { articleLd, personLd } from '../../lib/jsonld';
+import { readingMinutes, tocEntries } from '../../lib/reading.mjs';
 import { previousInSeries } from '../../lib/series.mjs';
 
 export async function getStaticPaths() {
@@ -14,7 +17,8 @@ export async function getStaticPaths() {
 }
 
 const { post, previous } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const html = post.rendered?.html ?? '';
 const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean).join(', ');
 ---
 
@@ -23,11 +27,19 @@ const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean)
     <h1>{post.data.title}</h1>
     <p class="muted mono">
       <time datetime={post.data.pubDate.toISOString()}>{when(post.data.pubDate)}</time>
-      {post.data.updatedDate && <> · updated {when(post.data.updatedDate)}</>}
+      {post.data.updatedDate && <> · updated <time datetime={post.data.updatedDate.toISOString()}>{when(post.data.updatedDate)}</time></>}
+      {` · ${readingMinutes(html)}\u00a0min\u00a0read`}
     </p>
+    <Toc entries={tocEntries(html, headings)} />
     <Content />
     {previous.map((p) => <p>{p.label}: <a href={`/blog/${p.post.id}/`}>{p.post.data.title}</a></p>)}
     <TagList tags={post.data.tags} />
+    <p class="subscribe">Want the next post? Subscribe by <a href="/rss.xml">RSS</a> or <a href="/feed.json">JSON Feed</a>: paste the link into any feed reader.</p>
     <p class="muted mono"><a href={`/blog/${post.id}.md`} rel="alternate" type="text/markdown">Markdown version</a></p>
   </article>
+  <ArticleTools />
 </Base>
+
+<style>
+  .subscribe { margin: 2rem 0 1rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+</style>
