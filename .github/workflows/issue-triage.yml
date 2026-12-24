@@ -1,0 +1,59 @@
+name: Issue triage
+
+# A new or reopened issue gets a P label, an epic link and a duplicate flag (cxbyte/avatar#208, rules/triage.md there).
+# Once a day every open non-epic issue that still has no P label gets the same triage. Only labels, a sub-issue link and
+# one comment; never closes anything. No secrets: only the workflow token. This repo's rules: .github/triage.yaml.
+# Anyone can open an issue here: only its number reaches the shell, and the code is always the default branch's.
+on:
+  issues:
+    types: [opened, reopened]
+  schedule:
+    - cron: "17 15 * * *"   # daily 15:17 UTC (7:17 Pacific in winter)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: issue-triage-${{ github.event.issue.number || 'sweep' }}
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PyYAML
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Triage the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.event.issue.number }}
+        # A thread that files an issue adds its labels and sub-issue link right after creating it; wait so the
+        # script reads the issue as filed and does not add a second P or another parent.
+        run: |
+          sleep 20
+          python3 .github/scripts/issue-triage.py run "$GITHUB_REPOSITORY" "$N" --rules .github/triage.yaml
+
+  sweep:
+    if: github.event_name != 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PyYAML
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Triage every open issue without a P label
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Writes, like the per-issue run (the workflow is the script's only caller; --dry-run is for people).
+        run: python3 .github/scripts/issue-triage.py sweep "$GITHUB_REPOSITORY" --rules .github/triage.yaml

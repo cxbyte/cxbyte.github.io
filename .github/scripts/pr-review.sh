@@ -1,8 +1,9 @@
-# source: cxbyte/avatar .github/scripts/pr-review.sh 7498c7eef3abd91b2e59f3c3ce16067ad3aff500
+# source: cxbyte/avatar .github/scripts/pr-review.sh 35ca02fc161e1a42dd4b6dfe13045d3f2ba13922
 #!/usr/bin/env bash
 # Key-free review of a pull request (cxbyte/avatar#113). Runs in GitHub Actions on pull_request.
 # Fails on: no linked issue, a secret in added lines. Warns on: a large diff, code changed without tests, a changed
-# .gitleaks.toml or an added gitleaks:allow line (avatar#168), or an added # nosec line in Python (avatar#153).
+# .gitleaks.toml or an added gitleaks:allow line (avatar#168), an added # nosec line in Python (avatar#153), or changed
+# review rules with no exam score (avatar#400).
 # Env: BASE_REF (base branch), PR_BODY, PR_AUTHOR. Needs the full history (checkout fetch-depth: 0).
 # Env, for what a repo needs differently (avatar#406); unset, both checks run in full:
 #   PR_REVIEW_SIZE_EXCLUDE   files left out of the size count, split by spaces or newlines, e.g. "package-lock.json"
@@ -73,6 +74,16 @@ nosec=$(git diff --unified=0 "$base"...HEAD -- '*.py' ':(exclude).github/scripts
   | grep -E '^\+([^+].*)?#[[:space:]]*nosec' || true)
 if [[ -n "$nosec" ]]; then
   echo "::warning::An added line silences bandit with # nosec: check that it names the test (B<id>) and that a comment says why (rules/security-ci.md)."
+fi
+
+# 6. Rules of the review subagent (avatar#400): their change names its exam score. Only where the exam is.
+review_task() { git show "$1:skills/project-task-flow/SKILL.md" 2>/dev/null | awk '/^## /{on=/^## 5\./} on' || true; }
+if [[ -f .github/review-exam/key.yaml ]]; then
+  if grep -qxF 'REVIEW.md' <<<"$files" || [[ "$(review_task "$(git merge-base "$base" HEAD)")" != "$(review_task HEAD)" ]]; then
+    if ! grep -Eiq '^[[:space:]>*_-]*review exam:[*_[:space:]]*[^*_[:space:]]' <<<"${PR_BODY:-}"; then
+      echo "::warning::The review subagent's rules changed (REVIEW.md or section 5 of project-task-flow), but the PR text has no 'Review exam:' line with the score before and after (rules/review-exam.md)."
+    fi
+  fi
 fi
 
 echo "Changed lines: $changed"
