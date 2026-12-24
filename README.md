@@ -43,6 +43,7 @@ No server, no cookies, no browser storage, no external service. The search box o
 | Experience, strengths, tools | `src/data/experience.ts` |
 | Projects | `src/data/projects.ts` |
 | Blog posts | `src/content/blog/*.md` |
+| Post series: intro of the tag page, link to the previous post | `src/lib/series.mjs` |
 | Project pages | `src/content/projects/*.md` |
 | Case studies | `src/content/case-studies/*.md` |
 | Styles | `src/styles/global.css` |
