@@ -1,5 +1,5 @@
 // XML checks of the built site for scripts/check-feeds.mjs (#27): the feed and the sitemaps parse, and the sitemap lists
-// every published post and no other. Each function returns a list of errors, empty when all is well.
+// every published post and no other. The *Errors functions return a list of errors, empty when all is well.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
@@ -12,6 +12,14 @@ export function xmlErrors(name, text) {
   if (!text.trim()) return [`${name} is empty`];
   const r = XMLValidator.validate(text);
   return r === true ? [] : [`${name} is not well-formed XML: ${r.err.msg} (line ${r.err.line})`];
+}
+
+// The items of an RSS feed by address: Map(link -> full text, as escaped in the file). The address comes from the
+// item's own <link>: other posts mention it in their text.
+export function rssItems(text) {
+  const parser = new XMLParser({ isArray: (tag) => tag === 'item', parseTagValue: false, processEntities: false });
+  const items = parser.parse(text).rss?.channel?.item ?? [];
+  return new Map(items.map((i) => [i.link, i['content:encoded'] ?? '']));
 }
 
 // The <loc> addresses of a sitemap (<urlset><url>) or of a sitemap index (<sitemapindex><sitemap>).
