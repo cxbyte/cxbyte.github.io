@@ -1,4 +1,4 @@
-# source: cxbyte/avatar .github/scripts/issue-triage.py a5bf5d4ca37fc492339c8b34200410006dd5e8b3
+# source: cxbyte/avatar .github/scripts/issue-triage.py e5e56bc6ae1bc3b4e7d099f8b3e6e740eb7bc78b
 #!/usr/bin/env python3
 """Auto-triage of a new issue (cxbyte/avatar#207). Rules: rules/triage.md in cxbyte/avatar.
 
@@ -118,8 +118,9 @@ def by_insider(issue):
             or (issue.get("user") or {}).get("type") == "Bot")
 
 
+# Bounded repeats: without them a long body of "epic.epic.…" took minutes (avatar#208).
 EPIC_IN_BODY = re.compile(r"(?i)\bepic\b(?!-)[^\n#/]{0,40}?"
-                          r"(?:https://github\.com/([\w.-]+/[\w.-]+)/issues/(\d+)|([\w./-]*)#(\d+))")
+                          r"(?:https://github\.com/([\w.-]{1,40}/[\w.-]{1,100})/issues/(\d+)|([\w./-]{0,140})#(\d+))")
 
 
 def known_epic(issue, repo, epics=None):
@@ -219,8 +220,9 @@ def decide(issue, open_issues, repo_rules, repo="", sweep=False):
         plan["priority"] = p
         plan["priority_reason"] = f"{p}: repo default (no rule matched)"
     insider = by_insider(issue)
-    known = known_epic(issue, repo, epics)
-    if known and (insider or issue.get("parent_issue_url")):
+    # A stranger's body is not read at all; a parent issue somebody set counts for everyone.
+    known = known_epic(issue, repo, epics) if insider or issue.get("parent_issue_url") else None
+    if known:
         plan["epic"], plan["epic_reason"] = known
         plan["epic_known"] = plan["epic"] is not None  # a parent in another repo: no epic here, none added
     elif "idea" in labels:
