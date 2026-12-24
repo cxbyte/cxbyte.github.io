@@ -84,17 +84,6 @@ Pull requests build the site, check its links (`scripts/check-links.mjs`) and ru
 In the repository settings, **Pages → Build and deployment → Source** must be set to **GitHub Actions**.
 The custom domain comes from `public/CNAME`.
 
-## Security checks
-
-Both run on every pull request, on every push to `master` and weekly on Mondays (#36), on GitHub-hosted runners:
-
-- **gitleaks** (`.github/workflows/secrets.yml`): secrets in the PR's or the pushed commits; the weekly run reads the
-  whole history. A selftest first plants fake tokens in the repo's own folders and fails if one is missed, so the
-  allowlist in `.gitleaks.toml` can't hide a folder. The script is a copy of the one in cxbyte/avatar.
-- **CodeQL** (`.github/workflows/codeql.yml`): JavaScript and TypeScript of the site, the scripts, `mcp/` and
-  `worker/`. Alerts are in the Security tab under Code scanning. Keep the *Default setup* off in the repository
-  settings: GitHub rejects the workflow's results while it is on.
-
 ## External links
 
 `scripts/check-links.mjs` also checks external links (#72): HEAD then GET, a 15 s timeout, two retries with backoff,
@@ -144,6 +133,18 @@ performance 0.90 and accessibility 0.90, a little under today's scores (1.00 and
 one noisy run does not. It needs Chrome (`CHROME_PATH`, or the one Lighthouse finds; GitHub's Ubuntu runners have it), uploads nothing and calls no
 external service. To change a threshold or a page, edit the budget file in a PR. Known: the color-contrast audit currently
 scores below 1 on every page, which is why accessibility sits at 0.94-0.95.
+
+## Security checks
+
+Both run on every pull request, on every push to `master` and weekly on Mondays (#36), on GitHub-hosted runners:
+
+- **gitleaks** (`.github/workflows/secrets.yml`): secrets in the PR's or the pushed commits; the weekly run reads the
+  whole history. A selftest first plants fake tokens in the repo's own folders and fails if one is missed, so the
+  allowlist in `.gitleaks.toml` can't hide a folder. The script is a copy of the one in cxbyte/avatar.
+- **CodeQL** (`.github/workflows/codeql.yml`): the `.js`, `.mjs` and `.ts` files of the site, the scripts, `mcp/` and
+  `worker/`; not the code inside `.astro` files, which it doesn't read. A serious new alert turns the check `CodeQL`
+  red (the job `codeql` only says that the scan ran); all alerts are in the Security tab under Code scanning. Keep the
+  *Default setup* off in the repository settings: GitHub rejects the workflow's results while it is on.
 
 ## Visual check
 

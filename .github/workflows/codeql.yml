@@ -1,9 +1,10 @@
 name: CodeQL
 
 # CodeQL code scanning (#36), free here because the repo is public: every PR, every push to master, and weekly, since
-# new queries can find something in unchanged code. It covers the site, the check scripts, the MCP server and the
-# Worker. Results go to the Security tab (Code scanning). This is the advanced setup, a workflow file: leave
-# «Default setup» off in the repo settings, GitHub refuses results from both at once.
+# new queries can find something in unchanged code. It reads the .js, .mjs and .ts files of the site, the check scripts,
+# the MCP server and the Worker, not the code inside .astro files. Results go to the Security tab (Code scanning).
+# This is the advanced setup, a workflow file: leave «Default setup» off in the repo settings, GitHub refuses results
+# from both at once.
 on:
   pull_request:
     branches: [master]
