@@ -3,8 +3,10 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { getPosts } from '../../data/posts';
 import TagList from '../../components/TagList.astro';
+import Toc from '../../components/Toc.astro';
 import { formatDate, formatTime } from '../../lib/dates';
 import { articleLd, personLd } from '../../lib/jsonld';
+import { readingMinutes, tocEntries } from '../../lib/reading.mjs';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -12,7 +14,7 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
 const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean).join(', ');
 ---
 
@@ -21,8 +23,10 @@ const when = (d: Date) => [formatDate(d, 'long'), formatTime(d)].filter(Boolean)
     <h1>{post.data.title}</h1>
     <p class="muted mono">
       <time datetime={post.data.pubDate.toISOString()}>{when(post.data.pubDate)}</time>
-      {post.data.updatedDate && <> · updated {when(post.data.updatedDate)}</>}
+      {post.data.updatedDate && <> · updated <time datetime={post.data.updatedDate.toISOString()}>{when(post.data.updatedDate)}</time></>}
+      · {readingMinutes(post.body ?? '')} min read
     </p>
+    <Toc entries={tocEntries(post.body ?? '', headings)} />
     <Content />
     <TagList tags={post.data.tags} />
     <p class="muted mono"><a href={`/blog/${post.id}.md`} rel="alternate" type="text/markdown">Markdown version</a></p>

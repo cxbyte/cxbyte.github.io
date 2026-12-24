@@ -54,6 +54,11 @@ No server, no cookies, no browser storage, no external service. The search box o
 2. Fill in the front matter and write the post in Markdown.
 3. Set `draft: false`. The post appears at `/blog/<slug>/`, in `/rss.xml` and in `/feed.json` (both with the full text).
 
+The page adds the reading time (words of prose, 220 a minute) and, for a post of at least 1,200 words with four or more
+`##` sections, a table of contents; both come from `src/lib/reading.mjs` and stay out of the feeds and the `.md` version.
+Set `updatedDate` in the front matter only when a published post changed in substance (a new section, a corrected fact):
+the page then shows "updated …". A typo fix gets no date, and Git history is never used for it.
+
 To cross-post to Medium, use **Import a story** with the post URL: Medium sets the canonical link back to cxbyte.com.
 
 ## Case studies
