@@ -23,6 +23,7 @@ test('the language is the first word of the info string, in lower case', () => {
   const lang = (info) => codeBlocks(src('```' + info, 'x', '```'))[0].lang;
   assert.equal(lang('Go title="main.go" {1,3}'), 'go');
   assert.equal(lang('  sh  '), 'sh');
+  assert.equal(lang('js&#10;::error::x'), 'js');
   assert.equal(lang(''), '');
 });
 
@@ -46,10 +47,11 @@ test('indented code, inline code and a fence in an HTML comment are not blocks',
   assert.deepEqual(codeBlocks(src('- item', '', '      ```js', '      x')), []);
 });
 
-test('empty, unclosed and CRLF blocks', () => {
+test('empty, unclosed, CRLF and CR blocks', () => {
   assert.deepEqual(codeBlocks(src('```sh', '```')), [{ line: 1, lang: 'sh', text: '' }]);
   assert.deepEqual(codeBlocks(src('```sh', 'echo hi')), [{ line: 1, lang: 'sh', text: 'echo hi' }]);
   assert.deepEqual(codeBlocks('Text\r\n\r\n```sh\r\na\r\nb\r\n```\r\n'), [{ line: 3, lang: 'sh', text: 'a\nb' }]);
+  assert.deepEqual(codeBlocks('old\rmac line\n\n```json\n{\n```\n'), [{ line: 4, lang: 'json', text: '{' }]);
 });
 
 test('listBlocks reads every post of the folders, without the templates', async () => {
