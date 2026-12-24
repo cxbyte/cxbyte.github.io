@@ -50,6 +50,8 @@ No server, no cookies, no browser storage, no external service. The search box o
 
 ## Writing a post
 
+The next topics, one a week, are in [`docs/editorial-queue.md`](docs/editorial-queue.md).
+
 1. Copy `src/content/blog/_template.md` to `src/content/blog/<slug>.md`.
 2. Fill in the front matter and write the post in Markdown.
 3. Set `draft: false`. The post appears at `/blog/<slug>/`, in `/rss.xml` and in `/feed.json` (both with the full text).
