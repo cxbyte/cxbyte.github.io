@@ -63,6 +63,10 @@ test('a crash and a file that does not load are never flaky', (t) => {
     exit: once('mark', "test('t', () => { if (first) process.exit(3); });"),
     late: once('mark', "test('t', () => {});\nif (first) setTimeout(() => { throw new Error('late'); }, 20);"),
     failThenExit: once('mark', "test('t', () => { if (first) throw new Error('x'); });\ntest('u', () => { if (first) process.exit(3); });"),
+    failThenExitLate: once('mark', "test('t', () => { if (first) throw new Error('x'); });\ntest('u', async () => { if (first) { await new Promise((r) => setTimeout(r, 300)); process.exit(1); } });"),
+    failThenKilled: once('mark', "test('t', () => { if (first) throw new Error('x'); });\ntest('u', async () => { if (first) { await new Promise((r) => setTimeout(r, 300)); process.kill(process.pid, 'SIGKILL'); } });"),
+    failThenThrow: once('mark', "test('t', () => { if (first) throw new Error('x'); });\nif (first) setTimeout(() => { throw new Error('late'); }, 100);"),
+    rejection: once('mark', "if (first) Promise.reject(new Error('stray'));\ntest('t', () => { if (first) throw new Error('x'); });"),
     killed: once('mark', "test('t', () => { if (first) process.kill(process.pid, 'SIGKILL'); });"),
   })) {
     const r = run(t, { [`${name}.test.mjs`]: source });
@@ -80,13 +84,33 @@ test('a failed test that the rerun skips or no longer has is not flaky', (t) => 
   }
 });
 
+test('when Node itself is killed, a flaky file does not make the job green', (t) => {
+  const r = run(t, {
+    'a.test.mjs': once('mark', "test('t', () => { if (first) throw new Error('x'); });"),
+    'b.test.mjs': "test('t', async () => { await new Promise((r) => setTimeout(r, 1500)); process.kill(process.ppid, 'SIGKILL'); });",
+  });
+  assert.equal(r.exit, 1, r.out);
+});
+
+test('a test is known by its suites: another one with the same name does not stand in for it', (t) => {
+  const r = run(t, {
+    'a.test.mjs': once('mark', "test.describe('A', () => { test('x', { skip: !first }, () => { throw new Error('x'); }); });\ntest.describe('B', () => { test('x', () => {}); });"),
+  });
+  assert.deepEqual([r.exit, r.warnings], [1, []], r.out);
+});
+
 test('no files and no tests are errors, not green', (t) => {
   assert.equal(run(t, {}).exit, 2);
   assert.equal(run(t, { 'empty.test.mjs': '' }).exit, 2);
 });
 
-test('a missing file fails', () => {
-  assert.notEqual(spawnSync(process.execPath, [script, 'nope.test.mjs'], { cwd: tmpdir() }).status, 0);
+test('a missing file fails, alone and next to a green one', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'node-test-rerun-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(path.join(dir, 'ok.test.mjs'), `${head}test('ok', () => {});`);
+  for (const files of [['nope.test.mjs'], ['ok.test.mjs', 'nope.test.mjs']]) {
+    assert.equal(spawnSync(process.execPath, [script, ...files], { cwd: dir }).status, 1, files.join(' '));
+  }
 });
 
 test('files are named from the repo root', () => {
