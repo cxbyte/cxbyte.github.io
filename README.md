@@ -183,6 +183,21 @@ one noisy run does not. It needs Chrome (`CHROME_PATH`, or the one Lighthouse fi
 external service. To change a threshold or a page, edit the budget file in a PR. Known: the color-contrast audit currently
 scores below 1 on every page, which is why accessibility sits at 0.94-0.95.
 
+## Around the text of a post
+
+A post page adds a few things the Markdown doesn't have (#125-#129): contents, reading time and one RSS line, all built
+with the site, and, in the browser, a Copy button on every code block and SVG diagrams that open large on tap
+(`src/components/ArticleTools.astro`, also on case studies; no dependency). With JavaScript off there are no buttons and
+the text is whole. `npm run check:article-ui` (after a build; in CI the job `browser`) uses all of it in Chromium the way
+a reader does, by tap and from the keyboard, and fails when any of it shows up in the feeds or in a `.md` version.
+
+## Phone width check
+
+`npm run check:width` (after a build; also in CI on every PR, the job `browser`; #130) opens every page of `dist/` in
+Playwright's Chromium at 320 and 390 px and fails when a page is wider than the screen, that is, scrolls sideways. It
+names the page, its width and the innermost elements that stick out. Long code lines and tables scroll in their own box
+and are fine. The visual check below can't see this: it opens a few pages and only compares them with master.
+
 ## Security checks
 
 Both run on every pull request, on every push to `master` and weekly on Mondays (#36), on GitHub-hosted runners:
@@ -232,18 +247,3 @@ that does not answer 200 fails the run. To change a page, width or theme, edit t
   (master), `after/` (the PR) and `diff/`, where `diff/index.html` shows master, PR and diff side by side. Until #90
   adds a label for intended changes, a PR that changes the layout on purpose stays red here, and the review reads the
   diffs before merging.
-
-## Around the text of a post
-
-A post page adds a few things the Markdown doesn't have (#125-#129): contents, reading time and one RSS line, all built
-with the site, and, in the browser, a Copy button on every code block and SVG diagrams that open large on tap
-(`src/components/ArticleTools.astro`, also on case studies; no dependency). With JavaScript off there are no buttons and
-the text is whole. `npm run check:article-ui` (after a build; in CI the job `browser`) uses all of it in Chromium the way
-a reader does, by tap and from the keyboard, and fails when any of it shows up in the feeds or in a `.md` version.
-
-## Phone width check
-
-`npm run check:width` (after a build; also in CI on every PR, the job `browser`; #130) opens every page of `dist/` in
-Playwright's Chromium at 320 and 390 px and fails when a page is wider than the screen, that is, scrolls sideways. It
-names the page, its width and the innermost elements that stick out. Long code lines and tables scroll in their own box
-and are fine. The visual check above can't see this: it opens a few pages and only compares them with master.
