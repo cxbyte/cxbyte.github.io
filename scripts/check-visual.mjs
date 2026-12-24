@@ -10,11 +10,13 @@
 //                                         answer 200 fails the run, or with --allow-missing is skipped (used for the
 //                                         master side of the compare, which may lack a page the PR adds)
 //   node scripts/check-visual.mjs --same DIR_A DIR_B   exit 1 unless both folders hold byte-identical PNGs
-//   node scripts/check-visual.mjs --compare BASE HEAD [--diff DIR] [--summary FILE]
+//   node scripts/check-visual.mjs --compare BASE HEAD [--diff DIR] [--summary FILE] [--accept-changes]
 //                                         compare two runs with pixelmatch (#88, scripts/visual-compare.mjs): exit 1
 //                                         when a page changed, writes <name>.diff.png and index.html (master, PR and
 //                                         diff side by side) into DIR (default .visual/diff); with --summary, appends
-//                                         a Markdown table of the pages that differ to FILE (#89, the job summary)
+//                                         a Markdown table of the pages that differ to FILE (#89, the job summary);
+//                                         with --accept-changes a changed page is reported the same way but does not
+//                                         fail (#90; CI passes it only for a PR with the label `visual-change`)
 // One PNG per shot, named <page>-<viewport>-<scheme>.png.
 import { appendFile, readFile, readdir, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -176,9 +178,12 @@ function option(args, name) {
 async function compare(args) {
   const diffOpt = option(args, '--diff');
   const summary = option(args, '--summary');
+  const acceptAt = args.indexOf('--accept-changes');
+  const accept = acceptAt >= 0;
+  if (accept) args.splice(acceptAt, 1);
   const diffDir = diffOpt === undefined ? '.visual/diff' : diffOpt;
   if (args.length !== 3 || !diffDir || summary === null) {
-    console.error('usage: check-visual.mjs --compare BASE_DIR HEAD_DIR [--diff DIR] [--summary FILE]');
+    console.error('usage: check-visual.mjs --compare BASE_DIR HEAD_DIR [--diff DIR] [--summary FILE] [--accept-changes]');
     process.exit(2);
   }
   const opts = (await loadConfig()).compare ?? DEFAULT_COMPARE;
@@ -186,14 +191,14 @@ async function compare(args) {
   const results = await compareDirs(args[1], args[2], opts, diffAbs);
   const rel = (d) => path.relative(diffAbs, path.resolve(d)).split(path.sep).join('/');
   await writeFile(path.join(diffAbs, 'index.html'), compareGalleryHtml(results, rel(args[1]), rel(args[2])));
-  if (summary) await appendFile(summary, summaryMarkdown(results, opts));
+  if (summary) await appendFile(summary, summaryMarkdown(results, opts, accept));
   for (const line of reportLines(results)) console.log(line);
   const bad = failed(results);
   const gh = process.env.GITHUB_ACTIONS === 'true';
-  for (const r of bad) if (gh) console.log(`::error::Visual change: ${r.file}`);
+  for (const r of bad) if (gh) console.log(accept ? `::warning::Visual change, accepted by the label: ${r.file}` : `::error::Visual change: ${r.file}`);
   const count = (s) => results.filter((r) => r.status === s).length;
   console.log(`\nvisual compare: ${count('same')} same, ${count('noise')} within ${(opts.maxDiffRatio * 100).toFixed(2)}%, ${bad.length} changed, ${count('added')} added, ${count('removed')} removed`);
-  if (bad.length) process.exit(1);
+  if (bad.length && !accept) process.exit(1);
 }
 
 async function main() {

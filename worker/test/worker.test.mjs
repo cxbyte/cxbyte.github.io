@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import worker, { createHandler, MAX_BODY, TOOLS } from '../worker.mjs';
+import * as entry from '../worker.mjs';
+import { createHandler, MAX_BODY, TOOLS } from '../handler.mjs';
 import { feed, markdown } from '../../mcp/test/fixtures.mjs';
 
 // A fake site behind fetch: /feed.json and /blog/<slug>.md. Records every URL asked for.
@@ -137,16 +138,22 @@ test('the feed is cached for five minutes, then fetched again', async () => {
 
 test('a redirect from the site is not followed', async () => {
   let opts;
-  const h = createHandler({ fetchImpl: async (u, o) => { opts = o; return new Response(JSON.stringify(feed)); } });
-  await h(post(rpc('tools/call', { name: 'search_posts', arguments: { query: 'hub' } })));
-  assert.equal(opts.redirect, 'error');
+  const moved = () => new Response(JSON.stringify(feed), { status: 302, headers: { location: 'https://evil.example/' } });
+  const h = createHandler({ fetchImpl: async (u, o) => { opts = o; return moved(); } });
+  const { json } = await call(h, post(rpc('tools/call', { name: 'search_posts', arguments: { query: 'hub' } })));
+  assert.equal(opts.redirect, 'manual');
+  assert.equal(json.result.isError, true);
 });
 
 test('the Worker reads no env binding, no secret, and logs nothing', () => {
-  const src = readFileSync(new URL('../worker.mjs', import.meta.url), 'utf8');
-  assert.doesNotMatch(src, /\benv\b/);
-  assert.doesNotMatch(src, /console\./);
-  assert.equal(typeof worker.fetch, 'function');
+  for (const file of ['../worker.mjs', '../handler.mjs']) {
+    const src = readFileSync(new URL(file, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /\benv\b/);
+    assert.doesNotMatch(src, /console\./);
+  }
+  // Cloudflare's runtime does not start an entry module with other exports.
+  assert.deepEqual(Object.keys(entry), ['default']);
+  assert.equal(typeof entry.default.fetch, 'function');
   const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
   assert.doesNotMatch(toml, /^\s*(\[vars\]|\[\[(kv|d1|r2)|account_id)/m);
   // The only route is the custom domain of the endpoint (#67).

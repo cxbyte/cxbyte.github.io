@@ -6,7 +6,8 @@ export type Project = {
   status: 'Active' | 'Exploring' | 'Archived';
   repo?: string; // public repositories only
   post?: string; // link to a blog post about the project
-  page?: string; // case study page on this site
+  page?: string; // project page on this site
+  caseStudy?: string; // id of a case study in src/content/case-studies, for a card with no project page (#84)
 };
 
 export const FEATURED: Project[] = [
@@ -41,6 +42,7 @@ export const FEATURED: Project[] = [
   },
   {
     name: 'SDLC flow gates',
+    caseStudy: 'flow-gates',
     tagline: 'Quality gates for agent-driven development',
     description:
       'An idea for tooling that splits the software lifecycle into stages with Definition of Ready and Definition of Done checks, so that AI agents and people hand work to each other with less guesswork. Planned as open source.',

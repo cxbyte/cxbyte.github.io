@@ -1,0 +1,20 @@
+---
+// Table of contents of a long post (#125): plain links to its ## headings, no JavaScript.
+interface Props { entries: { slug: string; text: string }[] }
+const { entries } = Astro.props;
+---
+
+{entries.length > 0 && (
+  <nav class="toc" aria-labelledby="toc-title">
+    <p id="toc-title">Contents</p>
+    <ol>{entries.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+  </nav>
+)}
+
+<style>
+  .toc { margin: 1.5rem 0; padding: 0.9rem 1.1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 0.95rem; }
+  .toc p { margin: 0 0 0.4rem; font-weight: 600; }
+  .toc ol { margin: 0; padding-left: 1.6rem; }
+  .toc li { margin: 0.2rem 0; }
+  .toc li::marker { color: var(--muted); }
+</style>

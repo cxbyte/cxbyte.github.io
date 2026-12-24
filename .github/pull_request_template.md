@@ -4,7 +4,8 @@
 
 ## Notes
 
-<!-- Anything the reviewer should look at first. -->
+<!-- Anything the reviewer should look at first. The layout changes on purpose? Add the label `visual-change`, or the
+     visual check stays red; the review opens its diff images (README, "Visual check"). -->
 
 Closes #
 
