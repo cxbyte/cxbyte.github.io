@@ -8,7 +8,7 @@
 //    test that had failed passed (skipping it does not count).
 // 3. A flaky file is listed under "Flaky tests" in the job summary ($GITHUB_STEP_SUMMARY, when set) and as a warning
 //    annotation titled "Flaky test"; `ci-health.py flaky-tests` in cxbyte/avatar reads those, so keep the wording.
-// A file that crashed, did not load or was killed is never flaky and is not rerun.
+// A file that crashed, did not load, was killed or gave no result at all is never flaky and is not rerun.
 //
 // Never skips a test. Node standard library only.
 // Exit 0: everything passed, maybe on the rerun. 1: a test failed twice or a file crashed. 2: no files or no tests.
@@ -20,20 +20,35 @@ import { fileURLToPath } from 'node:url';
 
 const self = fileURLToPath(import.meta.url);
 
-// The reporter that step 1 and 2 give to `node --test`: one JSON line per result.
+// What Node says about an error outside any test, such as a throw from a timer after the last test.
+const STRAY = /triggered an (uncaughtException|unhandledRejection) event/;
+
+// The reporter that step 1 and 2 give to `node --test`: one JSON line per result, crash or finished file.
 export default async function* reporter(source) {
+  const open = new Map(); // file -> names of the suites and tests around the current one, by nesting
   for await (const { type, data } of source) {
-    if (type !== 'test:pass' && type !== 'test:fail') continue;
-    const error = data.details?.error;
-    yield JSON.stringify({
-      ok: type === 'test:pass',
-      file: data.file,
-      test: `${data.nesting} ${data.name}`,
-      name: data.name,
-      skipped: data.skip !== undefined || data.todo !== undefined,
-      // Set only on the entry that Node adds for a whole file whose process ended badly.
-      crashed: error?.exitCode !== undefined || error?.signal !== undefined,
-    }) + '\n';
+    const line = (o) => JSON.stringify({ file: data.file, ...o }) + '\n';
+    if (type === 'test:start') {
+      const names = open.get(data.file) ?? [];
+      names.length = data.nesting;
+      names[data.nesting] = data.name;
+      open.set(data.file, names);
+    } else if (type === 'test:pass' || type === 'test:fail') {
+      const error = data.details?.error;
+      yield line({
+        kind: 'result',
+        ok: type === 'test:pass',
+        test: [...(open.get(data.file) ?? []).slice(0, data.nesting), data.name].join(' > '),
+        name: data.name,
+        skipped: data.skip !== undefined || data.todo !== undefined,
+        // Set only on the entry that Node adds for a whole file whose process ended badly.
+        crashed: error?.exitCode !== undefined || error?.signal !== undefined,
+      });
+    } else if (type === 'test:summary' && data.file) {
+      yield line({ kind: 'finished' }); // the file's process got to its end
+    } else if (type === 'test:diagnostic' && STRAY.test(data.message)) {
+      yield line({ kind: 'stray' });
+    }
   }
 }
 
@@ -61,25 +76,33 @@ function runTests(files) {
   }
 }
 
-// { failed: Map(file -> Set of test keys), crashed: Set(file), tests: number of real tests }
+// { failed: Map(file -> Set of tests), crashed: Set(file), seen: Set(file), tests: number of real tests }
 export function read(results) {
   const failed = new Map();
   const crashed = new Set();
+  const seen = new Set();
+  const finished = new Set();
   let tests = 0;
   for (const r of results) {
+    seen.add(r.file);
+    if (r.kind === 'finished') finished.add(r.file);
+    if (r.kind === 'stray') crashed.add(r.file);
+    if (r.kind !== 'result') continue;
     // Node reports a file without tests as one passed test named after the file.
     const wholeFile = r.crashed || (r.ok && r.file && path.basename(r.file) === path.basename(r.name));
     if (!wholeFile) tests += 1;
     if (r.crashed) crashed.add(r.file);
     else if (!r.ok && !r.skipped) failed.set(r.file, (failed.get(r.file) ?? new Set()).add(r.test));
   }
-  return { failed, crashed, tests };
+  // After a failed test Node does not say that the process then died; the missing end does.
+  for (const file of failed.keys()) if (!finished.has(file)) crashed.add(file);
+  return { failed, crashed, seen, tests };
 }
 
 // True when a green rerun ran and passed every test that had failed.
 export const passedNow = (rerun, tests) => {
   const passed = new Set(rerun.results.filter((r) => r.ok && !r.skipped).map((r) => r.test));
-  return rerun.status === 0 && [...tests].every((t) => passed.has(t));
+  return rerun.status === 0 && read(rerun.results).crashed.size === 0 && [...tests].every((t) => passed.has(t));
 };
 
 // The file as the repo knows it: `mcp/test/server.test.mjs` also when the tests run inside mcp/.
@@ -92,14 +115,17 @@ function main(files) {
     return 2;
   }
   const first = runTests(files);
-  const { failed, crashed, tests } = read(first.results);
-  if (first.status === 0) {
+  const { failed, crashed, seen, tests } = read(first.results);
+  const silent = files.map((f) => path.resolve(f)).filter((f) => !seen.has(f));
+  for (const f of silent) console.error(`node-test-rerun: no result from ${label(f)}`);
+  if (first.status === 0 && silent.length === 0) {
     if (tests > 0) return 0;
     console.error('node-test-rerun: no tests found');
     return 2;
   }
-  // A failure this script cannot tie to a file (a bad option, Node itself) stays a failure.
-  let broken = crashed.size > 0 || failed.size === 0;
+  // Node exits 1 when a test failed. Anything else (Node itself was killed, a bad option), or a failure that cannot
+  // be tied to a file, stays a failure.
+  let broken = first.status !== 1 || crashed.size > 0 || silent.length > 0 || failed.size === 0;
   const flaky = [];
   for (const [file, names] of failed) {
     if (crashed.has(file)) continue;
