@@ -54,6 +54,8 @@ No server, no cookies, no browser storage, no external service. The search box o
 2. Fill in the front matter and write the post in Markdown.
 3. Set `draft: false`. The post appears at `/blog/<slug>/`, in `/rss.xml` and in `/feed.json` (both with the full text).
 
+Audio versions of posts are not built yet: options, cost and a plan are in [`docs/audio-versions.md`](docs/audio-versions.md).
+
 To cross-post to Medium, use **Import a story** with the post URL: Medium sets the canonical link back to cxbyte.com.
 
 ## Case studies
