@@ -62,6 +62,8 @@ The page adds the reading time (words outside code blocks, 220 a minute) and, fo
 Set `updatedDate` in the front matter only when a published post changed in substance (a new section, a corrected fact):
 the page then shows "updated …". A typo fix gets no date, and Git history is never used for it.
 
+Audio versions of posts are not built yet: options, cost and a plan are in [`docs/audio-versions.md`](docs/audio-versions.md).
+
 To cross-post to Medium, use **Import a story** with the post URL: Medium sets the canonical link back to cxbyte.com.
 
 ## Case studies
