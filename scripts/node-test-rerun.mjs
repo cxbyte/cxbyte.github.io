@@ -82,6 +82,7 @@ export function read(results) {
   const crashed = new Set();
   const seen = new Set();
   const finished = new Set();
+  const started = new Set(); // files with a test of their own
   let tests = 0;
   for (const r of results) {
     seen.add(r.file);
@@ -90,19 +91,23 @@ export function read(results) {
     if (r.kind !== 'result') continue;
     // Node reports a file without tests as one passed test named after the file.
     const wholeFile = r.crashed || (r.ok && r.file && path.basename(r.file) === path.basename(r.name));
-    if (!wholeFile) tests += 1;
+    if (!wholeFile) {
+      tests += 1;
+      started.add(r.file);
+    }
     if (r.crashed) crashed.add(r.file);
     else if (!r.ok && !r.skipped) failed.set(r.file, (failed.get(r.file) ?? new Set()).add(r.test));
   }
-  // After a failed test Node does not say that the process then died; the missing end does.
-  for (const file of failed.keys()) if (!finished.has(file)) crashed.add(file);
+  // Node does not always say that a process died half-way (after a failed test, or with exit code 0): the missing end does.
+  for (const file of started) if (!finished.has(file)) crashed.add(file);
   return { failed, crashed, seen, tests };
 }
 
 // True when a green rerun ran and passed every test that had failed.
 export const passedNow = (rerun, tests) => {
   const passed = new Set(rerun.results.filter((r) => r.ok && !r.skipped).map((r) => r.test));
-  return rerun.status === 0 && read(rerun.results).crashed.size === 0 && [...tests].every((t) => passed.has(t));
+  const { failed, crashed } = read(rerun.results);
+  return rerun.status === 0 && failed.size === 0 && crashed.size === 0 && [...tests].every((t) => passed.has(t));
 };
 
 // The file as the repo knows it: `mcp/test/server.test.mjs` also when the tests run inside mcp/.
@@ -118,14 +123,16 @@ function main(files) {
   const { failed, crashed, seen, tests } = read(first.results);
   const silent = files.map((f) => path.resolve(f)).filter((f) => !seen.has(f));
   for (const f of silent) console.error(`node-test-rerun: no result from ${label(f)}`);
-  if (first.status === 0 && silent.length === 0) {
+  // Status 0 alone is not enough: Node also ends so after a failed `after` hook of a suite.
+  if (first.status === 0 && failed.size === 0 && crashed.size === 0 && silent.length === 0) {
     if (tests > 0) return 0;
     console.error('node-test-rerun: no tests found');
     return 2;
   }
-  // Node exits 1 when a test failed. Anything else (Node itself was killed, a bad option), or a failure that cannot
-  // be tied to a file, stays a failure.
-  let broken = first.status !== 1 || crashed.size > 0 || silent.length > 0 || failed.size === 0;
+  // Node exits 1 when a test failed. Another code (Node itself was killed, a bad option), or a failure that cannot be
+  // tied to a file, stays a failure.
+  for (const f of crashed) console.error(`node-test-rerun: ${label(f)} crashed or did not run to its end`);
+  let broken = ![0, 1].includes(first.status) || crashed.size > 0 || silent.length > 0 || failed.size === 0;
   const flaky = [];
   for (const [file, names] of failed) {
     if (crashed.has(file)) continue;

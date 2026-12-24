@@ -67,6 +67,7 @@ test('a crash and a file that does not load are never flaky', (t) => {
     failThenKilled: once('mark', "test('t', () => { if (first) throw new Error('x'); });\ntest('u', async () => { if (first) { await new Promise((r) => setTimeout(r, 300)); process.kill(process.pid, 'SIGKILL'); } });"),
     failThenThrow: once('mark', "test('t', () => { if (first) throw new Error('x'); });\nif (first) setTimeout(() => { throw new Error('late'); }, 100);"),
     rejection: once('mark', "if (first) Promise.reject(new Error('stray'));\ntest('t', () => { if (first) throw new Error('x'); });"),
+    exitZero: once('mark', "test('t', () => {});\ntest('u', async () => { if (first) { await new Promise((r) => setTimeout(r, 300)); process.exit(0); } });"),
     killed: once('mark', "test('t', () => { if (first) process.kill(process.pid, 'SIGKILL'); });"),
   })) {
     const r = run(t, { [`${name}.test.mjs`]: source });
@@ -84,12 +85,30 @@ test('a failed test that the rerun skips or no longer has is not flaky', (t) => 
   }
 });
 
-test('when Node itself is killed, a flaky file does not make the job green', (t) => {
+test('when Node itself is killed or interrupted, a flaky file does not make the job green', (t) => {
+  for (const signal of ['SIGKILL', 'SIGINT']) {
+    const r = run(t, {
+      'a.test.mjs': once('mark', "test('t', () => { if (first) throw new Error('x'); });"),
+      'b.test.mjs': `test('ok', () => {});\ntest('t', async () => { await new Promise((r) => setTimeout(r, 1500)); process.kill(process.ppid, '${signal}'); await new Promise((r) => setTimeout(r, 500)); });`,
+    });
+    assert.equal(r.exit, 1, `${signal}\n${r.out}`);
+  }
+});
+
+test('a failed hook of a suite fails the job, though Node ends with 0', (t) => {
+  const suite = (when) => `test.describe('A', () => { test.after(() => { if (${when}) throw new Error('hook'); }); test('x', () => {}); });`;
+  assert.equal(run(t, { 'a.test.mjs': suite('true') }).exit, 1);
+  const r = run(t, { 'a.test.mjs': once('mark', suite('first')) });
+  assert.deepEqual([r.exit, r.warnings.length], [0, 1], r.out);
+});
+
+test('suites, hooks, skipped and todo tests and an empty file are green', (t) => {
   const r = run(t, {
-    'a.test.mjs': once('mark', "test('t', () => { if (first) throw new Error('x'); });"),
-    'b.test.mjs': "test('t', async () => { await new Promise((r) => setTimeout(r, 1500)); process.kill(process.ppid, 'SIGKILL'); });",
+    'a.test.mjs': "test.describe('A', () => { test.before(() => {}); test.after(() => {}); test('x', () => {}); test('s', { skip: true }, () => {}); test('t', { todo: true }, () => { throw new Error('todo'); }); });",
+    'b.test.mjs': "test('p', async (t) => { await t.test('q', () => {}); });",
+    'empty.test.mjs': '',
   });
-  assert.equal(r.exit, 1, r.out);
+  assert.deepEqual([r.exit, r.reruns], [0, []], r.out);
 });
 
 test('a test is known by its suites: another one with the same name does not stand in for it', (t) => {
