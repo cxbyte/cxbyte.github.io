@@ -233,6 +233,14 @@ that does not answer 200 fails the run. To change a page, width or theme, edit t
   adds a label for intended changes, a PR that changes the layout on purpose stays red here, and the review reads the
   diffs before merging.
 
+## Around the text of a post
+
+A post page adds a few things the Markdown doesn't have (#125-#129): contents, reading time and one RSS line, all built
+with the site, and, in the browser, a Copy button on every code block and SVG diagrams that open large on tap
+(`src/components/ArticleTools.astro`, also on case studies; no dependency). With JavaScript off there are no buttons and
+the text is whole. `npm run check:article-ui` (after a build; in CI the job `browser`) uses all of it in Chromium the way
+a reader does, by tap and from the keyboard, and fails when any of it shows up in the feeds or in a `.md` version.
+
 ## Phone width check
 
 `npm run check:width` (after a build; also in CI on every PR, the job `browser`; #130) opens every page of `dist/` in

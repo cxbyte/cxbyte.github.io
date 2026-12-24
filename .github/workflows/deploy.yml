@@ -136,7 +136,8 @@ jobs:
             echo "[Download the screenshots](${URL}): \`before/\` (master), \`after/\` (this PR) and \`diff/\`; open \`diff/index.html\` to see master, PR and diff side by side."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # The built site in a real browser, local only (#130): no page is wider than a phone screen.
+  # The built site in a real browser, local only: no page is wider than a phone screen (#130); the copy buttons, the
+  # diagrams, the contents and the RSS line of posts work and stay out of the feeds (#125-#129).
   browser:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -150,7 +151,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run check:article-ui
       - run: npm run check:width
+        if: success() || failure()
 
   deploy:
     if: github.event_name != 'pull_request'
