@@ -196,8 +196,9 @@ export async function checkBlock({ line, lang, text }) {
   return [...byLine.values()];
 }
 
-// Messages quote the snippet. On one line none of it can stand at the start of a line, where GitHub reads commands.
-const oneLine = (s) => s.replace(/\s+/g, ' ').trim();
+// What is printed quotes the post. GitHub reads commands at the start of a log line (::name::) and, in the older form,
+// anywhere in it (##[name]), so it all goes on one line and ##[ is broken up.
+const oneLine = (s) => s.replace(/\s+/g, ' ').replaceAll('##[', '## [').trim();
 
 // % starts an escape in an annotation.
 const escape = (s) => oneLine(s).replace(/%/g, '%25');
@@ -230,7 +231,7 @@ async function main() {
       problems++;
     }
   }
-  console.log(`code blocks checked: ${counts(checked)}; skipped: ${counts(skipped)}`);
+  console.log(oneLine(`code blocks checked: ${counts(checked)}; skipped: ${counts(skipped)}`));
   if (problems) {
     console.error(`code check failed: ${problems} problem(s)`);
     process.exitCode = 1;
