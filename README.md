@@ -134,6 +134,18 @@ one noisy run does not. It needs Chrome (`CHROME_PATH`, or the one Lighthouse fi
 external service. To change a threshold or a page, edit the budget file in a PR. Known: the color-contrast audit currently
 scores below 1 on every page, which is why accessibility sits at 0.94-0.95.
 
+## Security checks
+
+Both run on every pull request, on every push to `master` and weekly on Mondays (#36), on GitHub-hosted runners:
+
+- **gitleaks** (`.github/workflows/secrets.yml`): secrets in the PR's or the pushed commits; the weekly run reads the
+  whole history. A selftest first plants fake tokens in the repo's own folders and fails if one is missed, so the
+  allowlist in `.gitleaks.toml` can't hide a folder. The script is a copy of the one in cxbyte/avatar.
+- **CodeQL** (`.github/workflows/codeql.yml`): the `.js`, `.mjs` and `.ts` files of the site, the scripts, `mcp/` and
+  `worker/`; not the code inside `.astro` files, which it doesn't read. A serious new alert turns the check `CodeQL`
+  red (the job `codeql` only says that the scan ran); all alerts are in the Security tab under Code scanning. Keep the
+  *Default setup* off in the repository settings: GitHub rejects the workflow's results while it is on.
+
 ## Visual check
 
 `npm run check:visual` (after a build; #87, epic #86) serves `dist/` locally and takes full-page screenshots with
