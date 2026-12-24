@@ -22,7 +22,7 @@ npm run check:search  # after a build: dist/search-index.json lists every publis
 
 ## Article PRs
 
-A PR that touches a post (`src/content/blog/*.md`, not `_template.md`) gets the article checklist added to its description automatically (`.github/workflows/article-checklist.yml`; the text is `.github/PULL_REQUEST_TEMPLATE/article.md`, also available with `?template=article.md`). The `checklist` check stays red until every box is ticked: those are the things a script cannot judge (does the preview read well, do the links say what the text says, is anything private in it). `npm run check:posts` in the build job covers the rest: front matter, kebab-case tags and file name, alt text, `http://` links, emails, phone numbers, home paths and private addresses, the canonical link and the OG image of each published post. Article PRs merge only on Andrey's yes.
+A PR that touches a post (`src/content/blog/*.md`, not `_template.md`) gets the article checklist added to its description automatically (`.github/workflows/article-checklist.yml`; the text is `.github/PULL_REQUEST_TEMPLATE/article.md`, also available with `?template=article.md`). The `checklist` check stays red until every box is ticked: those are the things a script cannot judge (does the preview read well, do the links say what the text says, is anything private in it). `npm run check:posts` and `npm run check:code` in the build job cover the rest: the syntax of the code examples, front matter, kebab-case tags and file name, alt text, `http://` links, emails, phone numbers, home paths and private addresses, the canonical link and the OG image of each published post. Article PRs merge only on Andrey's yes.
 
 ## Search
 
@@ -103,7 +103,21 @@ the tool's message. Syntax only: no snippet is ever run.
 | `ts`, `typescript`, `js`, `javascript` | the TypeScript compiler, without types |
 | `python`, `py` | Python's `compile()` |
 
-Every other language is skipped and counted in the last line. Locally it needs `shellcheck`, `gofmt` and `python3` for
+Every other language is skipped and counted in the last line.
+
+A snippet that is incomplete on purpose (`...` for the parts left out, for instance) can be left out with a comment on
+the line right before its fence, with no blank line between (#101). Use it only for that: a mistake is fixed, not
+skipped. The check names each such block and counts them apart. The comment is invisible on the page and in the feeds;
+the Markdown copy of a post (`/blog/<slug>.md`) shows it.
+
+````md
+<!-- code-check: skip -->
+```json
+{ "servers": { ... } }
+```
+````
+
+Locally it needs `shellcheck`, `gofmt` and `python3` for
 the languages that are used; a missing tool ends the check with exit 2, never as a pass.
 
 ## External links

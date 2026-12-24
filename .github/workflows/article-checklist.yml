@@ -2,7 +2,7 @@ name: Article checklist
 
 # A PR that touches a post gets the article checklist in its description (the part of
 # .github/PULL_REQUEST_TEMPLATE/article.md after the marker), and the check stays red while a box is unticked.
-# The automatic checks of the checklist run in the build job (npm run check:posts). The template itself is
+# The automatic checks of the checklist run in the build job (npm run check:posts, check:code). The template itself is
 # not a post, so a PR that only changes src/content/blog/_template.md (or the case-study template) is skipped.
 # Article PRs still merge only on Andrey's yes (cxbyte/cxbyte.github.io#41).
 on:
