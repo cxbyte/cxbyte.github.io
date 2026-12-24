@@ -1,9 +1,11 @@
 // Check the feeds in dist (cxbyte/cxbyte.github.io#53): /rss.xml and /feed.json must carry the full text of
 // every published post, and /feed.json must be a valid JSON Feed 1.1. Relative links inside the text would
-// break outside the site, so they fail the check. (The wider RSS and sitemap check is #27.)
+// break outside the site, so they fail the check. rss.xml and the sitemaps must be well-formed XML, and the sitemap
+// must list every published post and no other (#27, scripts/feed-xml.mjs).
 // Usage: node scripts/check-feeds.mjs [dist]
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { rssItems, sitemapErrors, xmlErrors } from './feed-xml.mjs';
 
 const dist = path.resolve(process.argv[2] ?? 'dist');
 const origin = 'https://cxbyte.com';
@@ -29,14 +31,16 @@ try {
 } catch {
   errors.push('rss.xml was not built');
 }
-const items = [...rss.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
+const rssBad = rss ? xmlErrors('rss.xml', rss) : [];
+errors.push(...rssBad);
+const items = rss && !rssBad.length ? rssItems(rss) : new Map();
+if (items.size && items.size !== slugs.length) errors.push(`rss.xml lists ${items.size} items, ${slugs.length} posts are published`);
 for (const slug of slugs) {
-  const item = items.find((i) => i.includes(`/blog/${slug}/`));
-  if (!item) {
+  const enc = items.get(`${origin}/blog/${slug}/`);
+  if (enc === undefined) {
     errors.push(`rss.xml does not list ${slug}`);
     continue;
   }
-  const enc = item.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/)?.[1] ?? '';
   if (enc.length < MIN_TEXT) errors.push(`rss.xml: ${slug} has no full text (<content:encoded> missing or short)`);
   if (relative(enc)) errors.push(`rss.xml: ${slug} has relative links in its text`);
 }
@@ -67,8 +71,11 @@ if (feed) {
   if ((feed.items ?? []).length !== slugs.length) errors.push(`feed.json lists ${(feed.items ?? []).length} items, ${slugs.length} posts are published`);
 }
 
+// Sitemap
+errors.push(...(await sitemapErrors(dist, slugs)));
+
 if (errors.length) {
   console.error('feeds check failed:\n- ' + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`feeds ok: ${slugs.length} posts with full text in rss.xml and feed.json`);
+console.log(`feeds ok: ${slugs.length} posts with full text in rss.xml and feed.json, all in the sitemap`);

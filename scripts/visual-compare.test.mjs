@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readdir } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, mkdir, writeFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { DEFAULT_COMPARE, compareDirs, compareGalleryHtml, comparePngs, failed, reportLines, summaryMarkdown, validateCompare } from './visual-compare.mjs';
+
+const script = fileURLToPath(new URL('./check-visual.mjs', import.meta.url));
 
 // A white WxH PNG; paint(x, y) may return [r, g, b] to colour a pixel.
 function png(width, height, paint = () => null) {
@@ -126,6 +130,37 @@ test('job summary: a headline, the counts and one row per page that is not ident
   assert.match(md, /\| `about-phone-light\.png` \| removed \(master only\) \|/);
   assert.doesNotMatch(md, /home-phone-light/);
   assert.equal(summaryMarkdown([sample[0]]), '### Visual check: no layout change\n\n1 identical, 0 within 0.10% of pixels, 0 changed, 0 added, 0 removed.\n');
+});
+
+test('summary says when the label accepted the change, and only then', () => {
+  assert.match(summaryMarkdown(sample, DEFAULT_COMPARE, true), /1 page changed[\s\S]*Accepted by the label `visual-change`/);
+  assert.doesNotMatch(summaryMarkdown(sample), /Accepted/);
+  assert.doesNotMatch(summaryMarkdown([sample[0]], DEFAULT_COMPARE, true), /Accepted/);
+});
+
+test('command: a changed page exits 1, with --accept-changes 0, and both write the diff', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'visual-accept-'));
+  try {
+    for (const d of ['before', 'after']) await mkdir(path.join(dir, d));
+    await writeFile(path.join(dir, 'before', 'home.png'), png(20, 20));
+    await writeFile(path.join(dir, 'after', 'home.png'), png(20, 30));
+    const run = (...extra) => {
+      const r = spawnSync(process.execPath, [script, '--compare', path.join(dir, 'before'), path.join(dir, 'after'), '--diff', path.join(dir, 'diff'), ...extra],
+        { encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } });
+      return [r.status, r.stdout + r.stderr];
+    };
+    const [red, redOut] = run();
+    assert.equal(red, 1, redOut);
+    assert.match(redOut, /::error::Visual change: home\.png/);
+    await rm(path.join(dir, 'diff'), { recursive: true });
+    const [green, greenOut] = run('--accept-changes');
+    assert.equal(green, 0, greenOut);
+    assert.match(greenOut, /::warning::Visual change, accepted by the label: home\.png/);
+    assert.ok((await readdir(path.join(dir, 'diff'))).includes('home.diff.png'));
+    assert.equal(run('--accept-changes', 'extra')[0], 2);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('compare gallery: master, PR and diff side by side, nothing for identical pages', () => {
