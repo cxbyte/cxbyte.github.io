@@ -4,6 +4,6 @@
   "description": "Remote read-only MCP endpoint for the cxbyte.com blog, as a Cloudflare Worker. No dependencies.",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test \"test/*.test.mjs\"" },
+  "scripts": { "test": "node --test \"test/*.test.mjs\"", "check": "node check-endpoint.mjs" },
   "engines": { "node": ">=20" }
 }
