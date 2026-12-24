@@ -1,9 +1,11 @@
 // Check the feeds in dist (cxbyte/cxbyte.github.io#53): /rss.xml and /feed.json must carry the full text of
 // every published post, and /feed.json must be a valid JSON Feed 1.1. Relative links inside the text would
-// break outside the site, so they fail the check. (The wider RSS and sitemap check is #27.)
+// break outside the site, so they fail the check. rss.xml and the sitemaps must be well-formed XML, and the sitemap
+// must list every published post and no other (#27, scripts/sitemap.mjs).
 // Usage: node scripts/check-feeds.mjs [dist]
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { sitemapErrors, xmlErrors } from './sitemap.mjs';
 
 const dist = path.resolve(process.argv[2] ?? 'dist');
 const origin = 'https://cxbyte.com';
@@ -29,6 +31,7 @@ try {
 } catch {
   errors.push('rss.xml was not built');
 }
+if (rss) errors.push(...xmlErrors('rss.xml', rss));
 const items = [...rss.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
 for (const slug of slugs) {
   const item = items.find((i) => i.includes(`/blog/${slug}/`));
@@ -67,8 +70,11 @@ if (feed) {
   if ((feed.items ?? []).length !== slugs.length) errors.push(`feed.json lists ${(feed.items ?? []).length} items, ${slugs.length} posts are published`);
 }
 
+// Sitemap
+errors.push(...(await sitemapErrors(dist, slugs)));
+
 if (errors.length) {
   console.error('feeds check failed:\n- ' + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`feeds ok: ${slugs.length} posts with full text in rss.xml and feed.json`);
+console.log(`feeds ok: ${slugs.length} posts with full text in rss.xml and feed.json, all in the sitemap`);
