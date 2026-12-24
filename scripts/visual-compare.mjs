@@ -94,7 +94,7 @@ const pct = (r) => (typeof r.ratio === 'number' ? `${(r.ratio * 100).toFixed(3)}
 const LABEL = { changed: 'changed', noise: 'within threshold', added: 'added (PR only)', removed: 'removed (master only)' };
 
 // Markdown for the job summary (#89): the counts, then one table row per page that is not identical.
-export function summaryMarkdown(results, opts = DEFAULT_COMPARE) {
+export function summaryMarkdown(results, opts = DEFAULT_COMPARE, accepted = false) {
   const count = (s) => results.filter((r) => r.status === s).length;
   const bad = failed(results).length;
   const lines = [
@@ -102,6 +102,7 @@ export function summaryMarkdown(results, opts = DEFAULT_COMPARE) {
     '',
     `${count('same')} identical, ${count('noise')} within ${(opts.maxDiffRatio * 100).toFixed(2)}% of pixels, ${bad} changed, ${count('added')} added, ${count('removed')} removed.`,
   ];
+  if (bad && accepted) lines.push('', 'Accepted by the label `visual-change`, so the job is green: the review reads the diffs before the merge.');
   const rows = results.filter((r) => r.status !== 'same');
   if (rows.length) {
     lines.push('', '| Screenshot | Result | Pixels that differ | Size |', '| --- | --- | --- | --- |');

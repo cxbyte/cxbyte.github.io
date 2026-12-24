@@ -83,12 +83,16 @@ jobs:
   # Visual check (#89, epic #86): screenshots of the key pages of master and of this PR, taken with the PR's script
   # and settings (scripts/visual-pages.json), compared pair by pair with pixelmatch (#88). Red when a page changed
   # (its size, or more than compare.maxDiffRatio of its pixels); a page on one side only is listed, not failed.
+  # The label `visual-change` on the PR accepts the changed pages (#90): same run, same artifact, green job.
   # Master, PR and diff images go to the run as the artifact `visual`, the table of differing pages to the job
   # summary. Local builds served on localhost only; nothing is deployed.
   visual:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read # the PR's labels
     steps:
       - uses: actions/checkout@v7
         with:
@@ -111,7 +115,17 @@ jobs:
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run check:visual -- ../visual-base/dist --out .visual/before --allow-missing
       - run: npm run check:visual -- dist --out .visual/after
-      - run: npm run check:visual -- --compare .visual/before .visual/after --diff .visual/diff --summary "$GITHUB_STEP_SUMMARY"
+      # Labels are read now, not from the event: a re-run after adding the label sees it. If they can't be read, the
+      # change is not accepted.
+      - name: Compare with the base branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          accept=()
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels?per_page=100" --jq '.[].name') || labels=
+          if grep -qx 'visual-change' <<<"$labels"; then accept=(--accept-changes); fi
+          npm run check:visual -- --compare .visual/before .visual/after --diff .visual/diff --summary "$GITHUB_STEP_SUMMARY" "${accept[@]}"
       - id: upload
         if: always()
         uses: actions/upload-artifact@v6
