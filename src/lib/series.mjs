@@ -1,8 +1,9 @@
 // Tags whose posts form a series (#38): the tag page opens with a short intro, and each post links the one before it.
 // Keyed by tag slug (src/data/posts.ts). The weekly devlog drafts come tagged `devlog` (cxbyte/avatar#224).
+/** @type {Record<string, { intro: string, previous: string }>} */
 export const SERIES = {
   devlog: {
-    intro: 'A weekly log of what got done in my projects: a short note built from the changes merged that week.',
+    intro: 'A weekly log of what got done in my side projects: a short note built from the changes merged that week.',
     previous: 'Previous devlog',
   },
 };
