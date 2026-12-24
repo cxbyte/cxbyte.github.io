@@ -57,7 +57,7 @@ jobs:
           RUNS: repos/${{ github.repository }}/actions/workflows/deploy-worker.yml/runs?status=success&per_page=1
         run: |
           count() { gh api "$RUNS" --jq .total_count; }
-          deploys=$(count || { sleep 20; count; })
+          deploys=$(count) || { sleep 20; deploys=$(count); }
           flags=()
           if [ "$deploys" = 0 ]; then flags+=(--allow-no-host); fi
           node worker/check-endpoint.mjs https://blog-mcp.cxbyte.com/mcp "${flags[@]}"

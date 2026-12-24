@@ -62,4 +62,4 @@ Dashboard → зона `cxbyte.com` → **Security** → **WAF** → **Rate limi
   можно отозвать в **My Profile** → **API Tokens** → **Roll / Delete**.
 - Если эндпоинт снят надолго, выключи ежедневную проверку: **Actions** → **Blog MCP check** → **⋯** → **Disable
   workflow**, иначе она каждый день будет красной.
-- Вернуть: снова запустить workflow (шаг 4).
+- Вернуть: снова запустить workflow (шаг 4) и включить **Blog MCP check**, если он был выключен.
