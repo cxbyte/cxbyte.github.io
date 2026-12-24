@@ -49,6 +49,13 @@ jobs:
       # RSS and JSON Feed carry the full text of every post (#53); the RSS and the sitemaps are well-formed and the
       # sitemap lists every published post (#27).
       - run: npm run check:feeds
+      - name: Demo only
+        run: |
+          grep -o 'Previous devlog[^/]*/blog/[^<]*<' dist/blog/devlog-2026-12-08/index.html
+          if grep 'Previous devlog' dist/blog/devlog-2026-12-01/index.html; then exit 1; fi
+          grep -o 'A weekly log[^<]*' dist/blog/tags/devlog/index.html
+          cp -r dist /tmp/broken; sed -i 's#https://cxbyte.com/blog/private-mcp-hub/#https://cxbyte.com/x/#' /tmp/broken/sitemap-0.xml
+          if node scripts/check-feeds.mjs /tmp/broken; then exit 1; fi
       # Site search (#48): the static index lists every published post, /search/ uses no cookies or storage.
       - run: npm run check:search
       # Every post: front matter, alt text, link hygiene, personal data, canonical link and OG image (#41).
