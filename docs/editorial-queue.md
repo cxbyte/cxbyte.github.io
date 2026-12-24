@@ -32,7 +32,8 @@ Read on 2026-12-24. Read them again before writing.
   - `published`: the post is live, and **Post** links to it.
   - `declined`: he said no. The row stays, so the topic is not offered again.
 - The Sunday message offers the first three `suggested` rows and says which one it recommends. A picked topic takes that
-  Sunday's date, and the rows it passed move back a week. If nothing is picked, every `suggested` row moves back a week.
+  Sunday's date, and the rows it passed move one week later. If nothing is picked, every `suggested` row
+  moves one week later.
 - Keep at least four `suggested` rows. A topic that has lost its moment is replaced, not kept for the count.
 - This file is public. No private data, and nothing about an employer beyond public sources.
 - An article's pull request still merges only on Andrey's yes.
