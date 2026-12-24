@@ -224,6 +224,9 @@ that does not answer 200 fails the run. To change a page, width or theme, edit t
   its base branch, screenshots both with the PR's script and settings (the base side with `--allow-missing`, so a page
   the PR adds shows as *added*), and runs the compare. The job is **red when a page changed** and green otherwise. The
   run summary has a table of the pages that differ and a link to the artifact `visual` (kept 14 days): `before/`
-  (master), `after/` (the PR) and `diff/`, where `diff/index.html` shows master, PR and diff side by side. Until #90
-  adds a label for intended changes, a PR that changes the layout on purpose stays red here, and the review reads the
-  diffs before merging.
+  (master), `after/` (the PR) and `diff/`, where `diff/index.html` shows master, PR and diff side by side.
+- **Intended changes (#90):** a PR that changes the layout on purpose gets the label `visual-change`. The job runs the
+  same way and uploads the same images, but a changed page no longer fails it; the review opens `diff/index.html`
+  before approving and says so. The label is the only way past a changed page. If the job is already red, add the label
+  and re-run the failed job (`gh pr edit N --add-label visual-change`, then "Re-run failed jobs"). Only people with
+  access to the repo can set labels.
