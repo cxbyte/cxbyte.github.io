@@ -11,7 +11,8 @@ export function siteFetcher(origin = DEFAULT_ORIGIN, fetchImpl = globalThis.fetc
   return async function fetchText(path) {
     const url = new URL(path, origin);
     if (url.origin !== new URL(origin).origin) throw new Error('refusing to fetch outside the site');
-    const res = await fetchImpl(url, { signal: AbortSignal.timeout(10_000), redirect: 'error' });
+    // 'manual' hands back the redirect itself, which is not ok; Cloudflare's runtime does not know 'error'.
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(10_000), redirect: 'manual' });
     if (!res.ok) throw new Error(`${url.pathname} answered ${res.status}`);
     const text = await res.text();
     if (text.length > MAX_BYTES) throw new Error(`${url.pathname} is too large`);

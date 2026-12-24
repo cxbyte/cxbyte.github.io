@@ -60,4 +60,6 @@ Dashboard → зона `cxbyte.com` → **Security** → **WAF** → **Rate limi
   `blog-mcp.cxbyte.com`. Эндпоинт перестаёт отвечать сразу; сайт и stdio-сервер не затронуты.
 - Полностью: там же **Settings** → **Delete** Worker; запись DNS Cloudflare уберёт вместе с доменом. Токен из шага 1
   можно отозвать в **My Profile** → **API Tokens** → **Roll / Delete**.
-- Вернуть: снова запустить workflow (шаг 4).
+- Если эндпоинт снят надолго, выключи ежедневную проверку: **Actions** → **Blog MCP check** → **⋯** → **Disable
+  workflow**, иначе она каждый день будет красной.
+- Вернуть: снова запустить workflow (шаг 4) и включить **Blog MCP check**, если он был выключен.

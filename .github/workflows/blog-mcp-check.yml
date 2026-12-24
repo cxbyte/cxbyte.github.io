@@ -1,0 +1,63 @@
+name: Blog MCP check
+
+# The blog MCP endpoint (worker/, #69) must answer tools/list with exactly its two read-only tools, and both must work.
+# - local: on a PR that touches it, the Worker of the PR in workerd (the runtime Cloudflare runs) on localhost,
+#   with a fake site behind it.
+# - live: every day, https://blog-mcp.cxbyte.com/mcp. Three read-only requests; a failure turns the run red, and GitHub
+#   mails it. Until the first deploy (#67) the host does not exist, which is a notice. Once the manual deploy workflow
+#   has succeeded, a missing host is a failure too.
+# No secrets; nothing is deployed. If the endpoint is taken down on purpose, disable this workflow in the Actions tab.
+on:
+  pull_request:
+    paths: [worker/**, mcp/**, .github/workflows/blog-mcp-check.yml]
+  schedule:
+    - cron: "23 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci --prefix worker
+      - run: npm run check --prefix worker
+
+  live:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # was the Worker ever deployed: the runs of deploy-worker.yml
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check the public endpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: repos/${{ github.repository }}/actions/workflows/deploy-worker.yml/runs?status=success&per_page=1
+        run: |
+          count() { gh api "$RUNS" --jq .total_count; }
+          deploys=$(count) || { sleep 20; deploys=$(count); }
+          flags=()
+          if [ "$deploys" = 0 ]; then flags+=(--allow-no-host); fi
+          node worker/check-endpoint.mjs https://blog-mcp.cxbyte.com/mcp "${flags[@]}"
