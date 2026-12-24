@@ -1,0 +1,7 @@
+# gitleaks config (#36), same as in cxbyte/avatar: the default rules, plus an allowlist when one is needed.
+# Rules for both live in cxbyte/avatar rules/security-ci.md. Never put a real value in an allowlist: allow a path or
+# a pattern of fake test values instead, or mark one line `gitleaks:allow` with the reason.
+title = "cxbyte.com gitleaks config"
+
+[extend]
+useDefault = true

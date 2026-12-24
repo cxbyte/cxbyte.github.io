@@ -30,6 +30,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # gofmt for the Go snippets in posts (#100); shellcheck and python3 are on the runner image.
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false # no Go module here
       - run: npm ci
       - run: npm run build
       # Broken internal links fail the build. External links (#72): answers are cached for a day, only a dead link
@@ -54,6 +59,8 @@ jobs:
       # A test file that fails is rerun once: green on the rerun is listed as flaky, red twice fails the job (#112).
       - run: node scripts/node-test-rerun.mjs scripts/*.test.mjs
       - run: npm run check:posts
+      # Code examples in posts and case studies (#100): syntax only, nothing is run.
+      - run: npm run check:code
       # Case studies (#81): structure (Problem, How it works with a diagram, Approach, Result, links), the post rules,
       # the built page. Then a second build with drafts (dist-preview/, never uploaded) checks the template like a
       # published case study: the same script, OG, JSON-LD and internal links.
