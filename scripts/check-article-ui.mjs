@@ -13,7 +13,7 @@ const dist = path.resolve(process.argv[2] ?? 'dist');
 const GH = process.env.GITHUB_ACTIONS === 'true';
 const PHONE = { width: 390, height: 844 };
 // Traces of the page-only parts that must not leave the page.
-const PAGE_ONLY = /· \d+ min read|toc-title|Want the next post\? Subscribe by|code-box|diagram-dialog/;
+const PAGE_ONLY = /· \d+\smin\sread|toc-title|Want the next post\? Subscribe by|code-box|diagram-dialog/;
 
 // Every page right under dir; folders without a page hold images, blog/tags/ is a list.
 const pagesIn = async (dir) =>
@@ -121,7 +121,7 @@ try {
       assert.equal(await plain.locator('.copy, .diagram').count(), 0, 'no dead buttons');
       for (const img of await plain.locator('article.prose img').all()) assert.ok((await img.boundingBox())?.width > 300, 'diagrams are visible');
       if (!posts.includes(p)) return;
-      assert.match(await plain.locator('article.prose > p.mono').first().textContent(), /· \d+ min read\s*$/);
+      assert.match(await plain.locator('article.prose > p.mono').first().textContent(), /· \d+\smin\sread\s*$/);
       assert.deepEqual(await plain.locator('.subscribe a').evaluateAll((a) => a.map((x) => x.getAttribute('href'))), ['/rss.xml', '/feed.json']);
       const links = await plain.locator('.toc a').evaluateAll((a) => a.map((x) => x.getAttribute('href')));
       if (links.length) {
