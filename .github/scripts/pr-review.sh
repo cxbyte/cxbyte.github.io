@@ -1,9 +1,12 @@
+# source: cxbyte/avatar .github/scripts/pr-review.sh 7498c7eef3abd91b2e59f3c3ce16067ad3aff500
 #!/usr/bin/env bash
-# Key-free review of a pull request (cxbyte/cxbyte.github.io#24, after cxbyte/avatar#113).
-# Runs in GitHub Actions on pull_request.
-# Fails on: no linked issue (Dependabot PRs skipped), a secret in added lines. Warns on: a large diff.
-# The "code without tests" warning of the other repos is left out: this is a content site.
+# Key-free review of a pull request (cxbyte/avatar#113). Runs in GitHub Actions on pull_request.
+# Fails on: no linked issue, a secret in added lines. Warns on: a large diff, code changed without tests, a changed
+# .gitleaks.toml or an added gitleaks:allow line (avatar#168), or an added # nosec line in Python (avatar#153).
 # Env: BASE_REF (base branch), PR_BODY, PR_AUTHOR. Needs the full history (checkout fetch-depth: 0).
+# Env, for what a repo needs differently (avatar#406); unset, both checks run in full:
+#   PR_REVIEW_SIZE_EXCLUDE   files left out of the size count, split by spaces or newlines, e.g. "package-lock.json"
+#   PR_REVIEW_TESTS_WARNING  "skip" leaves out the warning on code changed without tests
 set -euo pipefail
 
 base="origin/${BASE_REF:?BASE_REF is not set}"
@@ -32,15 +35,44 @@ patterns=(
 )
 for p in "${patterns[@]}"; do
   if grep -Eq -- "$p" <<<"$added"; then
-    echo "::error::An added line looks like a secret (pattern: $p). Keep secrets out of the repo."
+    echo "::error::An added line looks like a secret (pattern: $p). Keep secrets in Keychain or ~/.config, never in the repo."
     fail=1
   fi
 done
 
-# 3. Size of the change (package-lock.json is left out: lock files are long and generated).
-changed=$(git diff --numstat "$base"...HEAD -- . ':(exclude)package-lock.json' | awk '{a+=$1; d+=$2} END {print a+d+0}')
+# 3. Size of the change.
+size_paths=(:/)
+while IFS= read -r p; do
+  if [[ -n "$p" ]]; then size_paths+=(":(top,exclude)$p"); fi
+done < <(tr -s '[:space:]' '\n' <<<"${PR_REVIEW_SIZE_EXCLUDE:-}")
+changed=$(git diff --numstat "$base"...HEAD -- "${size_paths[@]}" | awk '{a+=$1; d+=$2} END {print a+d+0}')
 if (( changed > 1500 )); then
   echo "::warning::Large PR: $changed changed lines. Consider splitting it."
+fi
+
+# 4. Code without tests (Go and shell).
+files=$(git diff --name-only "$base"...HEAD)
+code=$(grep -E '\.go$|\.sh$' <<<"$files" | grep -Ev '_test\.go$|/tests?/' || true)
+tests=$(grep -E '_test\.go$|/tests?/|/contract/' <<<"$files" || true)
+if [[ "${PR_REVIEW_TESTS_WARNING:-}" != "skip" && -n "$code" && -z "$tests" ]]; then
+  echo "::warning::Code changed but no test file changed:"
+  echo "$code"
+fi
+
+# 5. Secret-scan settings (avatar#168): Claude merges its own PRs, so a change that can hide a secret is named.
+# Docs (*.md) that only talk about the marker are skipped.
+if grep -qxF '.gitleaks.toml' <<<"$files"; then
+  echo "::warning::.gitleaks.toml changed: check that the allowlist hides no real secret (rules/security-ci.md)."
+fi
+allow=$(git diff --unified=0 "$base"...HEAD -- . ':(exclude).github/scripts/pr-review.sh' \
+  ':(exclude).github/scripts/tests/' ':(exclude)*.md' | grep -E '^\+([^+].*)?gitleaks:allow' || true)
+if [[ -n "$allow" ]]; then
+  echo "::warning::An added line has gitleaks:allow: check that it marks a fake value, with the reason on the line."
+fi
+nosec=$(git diff --unified=0 "$base"...HEAD -- '*.py' ':(exclude).github/scripts/tests/' \
+  | grep -E '^\+([^+].*)?#[[:space:]]*nosec' || true)
+if [[ -n "$nosec" ]]; then
+  echo "::warning::An added line silences bandit with # nosec: check that it names the test (B<id>) and that a comment says why (rules/security-ci.md)."
 fi
 
 echo "Changed lines: $changed"
