@@ -32,6 +32,21 @@ test('json', async () => {
   await bad('json', 2, /JSON/, '{', '  "a": 1');
 });
 
+test('json: the line of the first wrong token, whatever JSON.parse says about it', async () => {
+  const at = (line, ...lines) => bad('json', line, /JSON/, ...lines);
+  await at(2, '{', '  "a": [1, 2,],', '  "b": 1', '}');
+  await at(2, '{', '  "name": \'x\',', '  "b": 1', '}');
+  await at(2, '{', '  "a": True,', '  "b": " at position 0"', '}');
+  await at(2, '[', '  01,', '  2', ']');
+  await at(2, '{', '  // a comment', '  "a": 1', '}');
+  await at(3, '{', '  "a": {"b": [{}, []]},', '  c: 1', '}');
+  await at(2, '{', '  "a" 1,', '  "b": 1', '}');
+  await at(2, '{', '  "a": 1]', '}');
+  await at(2, '{', '  "a": "open', '}');
+  await at(3, '{"a": 1}', '', '{"a": 2}');
+  await at(1, '');
+});
+
 test('yaml', async () => {
   await ok('yaml', 'on:', '  push:', '    branches: [main]', '---', 'second: document');
   await bad('yaml', 3, /./, 'a:', '  b: 1', ' c: 2');
@@ -52,6 +67,7 @@ test('shell warnings about whole scripts are not errors in a snippet', shellchec
   await ok('sh', 'cd ~/project');
   await ok('sh', 'NAME=value');
   await ok('sh', 'echo "$name"');
+  await ok('bash', 'source ~/.zshrc');
   await bad('sh', 1, /SC2045/, 'for f in $(ls); do echo "$f"; done');
 });
 
@@ -69,6 +85,9 @@ test('go: files, declarations and statements', gofmt, async () => {
   await ok('go', 'x := 1', 'if err != nil {', '\treturn err', '}');
   await bad('go', 4, /expected/, 'package main', '', 'func main() {', '\tx := (1', '}');
   await bad('go', 2, /expected/, 'x := 1', 'y := )');
+  await ok('go', '// Output: 3', '/* and', 'more */');
+  await bad('go', 3, /expected/, '//line ::add-mask::a:9', '/*line b.go:7*/', 'x := )');
+  assert.equal((await check('go', 'func f() {}', '', 'f()')).length, 2, 'one problem per line');
   assert.ok((await check('go', 'func main() {'))[0].line <= 4, 'the end of the input stays inside the block');
 });
 
@@ -107,8 +126,8 @@ test('other languages are not checked', async () => {
 
 test('format: plain line and GitHub annotation', () => {
   const p = { file: 'a,b.md', line: 7, lang: 'json', message: '100% wrong\nhere' };
-  assert.equal(format(p, false), 'a,b.md:7: json: 100% wrong\nhere');
-  assert.equal(format(p, true), '::error file=a%2Cb.md,line=7::json: 100%25 wrong%0Ahere');
+  assert.equal(format(p, false), 'a,b.md:7: json: 100% wrong here');
+  assert.equal(format(p, true), '::error file=a%2Cb.md,line=7::json: 100%25 wrong here');
 });
 
 test('the command: exit 0 clean, 1 with file and line of each error, 2 when a tool or a folder is missing', async () => {
@@ -135,7 +154,13 @@ test('the command: exit 0 clean, 1 with file and line of each error, 2 when a to
     await writeFile(post, src('```sh', 'ls', '```'));
     r = command(dir, { PATH: dir });
     assert.equal(r.status, 2, r.out);
-    assert.match(r.out, /shellcheck is not installed/);
+    assert.ok(r.out.includes(`${post}:1: sh: shellcheck is not installed`), r.out);
+
+    // Nothing from a post can start a line of the log, where GitHub reads commands.
+    await writeFile(post, src('```x&#10;::error::a', '```', '', '```json', '{"a": "', '::error::b"}', '```'));
+    r = command(dir, { GITHUB_ACTIONS: 'true' });
+    assert.equal(r.status, 1, r.out);
+    assert.deepEqual(r.out.match(/^::.*$/gm).map((l) => l.slice(0, 13)), ['::error file=']);
     assert.equal(command(path.join(dir, 'missing')).status, 2);
   } finally {
     await rm(dir, { recursive: true });

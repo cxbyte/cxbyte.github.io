@@ -97,7 +97,7 @@ the tool's message. Syntax only: no snippet is ever run.
 |---|---|
 | `json` | `JSON.parse` |
 | `yaml`, `yml` | the `yaml` package |
-| `sh`, `bash`, `shell` | `shellcheck`, warnings and errors; not SC2034, SC2154 and SC2164, which are about whole scripts |
+| `sh`, `bash`, `shell` | `shellcheck`, warnings and errors; not SC1090, SC2034, SC2154 and SC2164, which are about whole scripts |
 | `console` | the commands after `$ ` prompts, like `bash`; the output is ignored |
 | `go` | `gofmt -e`; a part of a file is fine, and so is any formatting |
 | `ts`, `typescript`, `js`, `javascript` | the TypeScript compiler, without types |

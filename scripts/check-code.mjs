@@ -15,9 +15,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DIRS, listBlocks } from './code-blocks.mjs';
 
-// shellcheck warnings that are right for a script and wrong for a snippet: a variable set or used in only one of two
-// blocks (SC2034, SC2154), and `cd` without `|| exit` (SC2164), which would close the reader's terminal.
-const SNIPPET_RULES = 'SC2034,SC2154,SC2164';
+// shellcheck warnings that are right for a script and wrong for a snippet: a file it can't follow, as in
+// `source ~/.zshrc` (SC1090), a variable set or used in only one of two blocks (SC2034, SC2154), and `cd` without
+// `|| exit` (SC2164), which would close the reader's terminal.
+const SNIPPET_RULES = 'SC1090,SC2034,SC2154,SC2164';
 
 // run starts a tool with the snippet on standard input; a tool that is missing or killed is never a pass.
 function run(cmd, args, input) {
@@ -38,10 +39,46 @@ function json(text) {
     JSON.parse(text);
     return [];
   } catch (e) {
-    const position = e.message.match(/ at position (\d+)/)?.[1];
-    // No position: the snippet ends too early, so the last line is the place.
-    const before = position === undefined ? text : text.slice(0, Number(position));
-    return [{ line: before.split('\n').length, message: e.message }];
+    return [{ line: text.slice(0, jsonErrorAt(text)).split('\n').length, message: e.message }];
+  }
+}
+
+// jsonErrorAt finds where JSON.parse gave up, since its message has no position for an unexpected token: the first
+// token that JSON does not allow at its place.
+function jsonErrorAt(text) {
+  const token = /[ \t\n\r]*(?:([{}[\],:])|("(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")|(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)(?![\w.+-]))/y;
+  const open = []; // the brackets around the current place
+  let want = 'value'; // what may come next: value, item (or ]), key, member (a key or }), colon, end (, or a bracket)
+  let at = 0;
+  for (;;) {
+    const start = at + text.slice(at).match(/^[ \t\n\r]*/)[0].length;
+    token.lastIndex = at;
+    const m = token.exec(text);
+    if (!m) return start;
+    const [, sign, string] = m;
+    const inside = open.at(-1);
+    if (want === 'colon') {
+      if (sign !== ':') return start;
+      want = 'value';
+    } else if (want === 'key' || want === 'member') {
+      if (string) want = 'colon';
+      else if (sign === '}' && want === 'member') {
+        open.pop();
+        want = 'end';
+      } else return start;
+    } else if (want === 'end') {
+      if (sign === ',' && inside) want = inside === '{' ? 'key' : 'value';
+      else if (inside && sign === { '{': '}', '[': ']' }[inside]) open.pop();
+      else return start;
+    } else if (sign === '{' || sign === '[') {
+      open.push(sign);
+      want = sign === '{' ? 'member' : 'item';
+    } else if (sign === ']' && want === 'item') {
+      open.pop();
+      want = 'end';
+    } else if (sign) return start;
+    else want = 'end';
+    at = token.lastIndex;
   }
 }
 
@@ -80,7 +117,10 @@ export function consoleCommands(text) {
 }
 
 function go(text) {
-  const r = run('gofmt', ['-e'], `${text}\n`);
+  // gofmt wants some code, and a snippet of comments alone has nothing to check.
+  if (!text.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').trim()) return [];
+  // A line directive (//line file:n) would make gofmt report another file and line.
+  const r = run('gofmt', ['-e'], `${text.replace(/(\/[/*])line /g, '$1 line ')}\n`);
   if (r.status === 0) return [];
   const errors = [...r.stderr.matchAll(/^<standard input>:(\d+):\d+: (.*)$/gm)];
   if (!errors.length) throw failed('gofmt', r);
@@ -146,17 +186,26 @@ export async function checkBlock({ line, lang, text }) {
   }
   if (!check || code === null) return null;
   const last = text.split('\n').length;
-  // Some tools report the end of the input one line below the snippet: keep it inside the block.
-  return (await check(code)).map((p) => ({ line: line + Math.min(p.line, last), message: p.message }));
+  // Some tools report the end of the input one line below the snippet: keep it inside the block. One mistake can give
+  // several errors on its line (GitHub shows ten per step), so the first one of each line is enough.
+  const byLine = new Map();
+  for (const p of await check(code)) {
+    const at = line + Math.min(p.line, last);
+    if (!byLine.has(at)) byLine.set(at, { line: at, message: oneLine(p.message) });
+  }
+  return [...byLine.values()];
 }
 
-// In an annotation a line break would end the command, and % starts an escape.
-const escape = (s) => s.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+// Messages quote the snippet. On one line none of it can stand at the start of a line, where GitHub reads commands.
+const oneLine = (s) => s.replace(/\s+/g, ' ').trim();
+
+// % starts an escape in an annotation.
+const escape = (s) => oneLine(s).replace(/%/g, '%25');
 
 export function format({ file, line, lang, message }, ci) {
   return ci
     ? `::error file=${escape(file).replace(/:/g, '%3A').replace(/,/g, '%2C')},line=${line}::${escape(`${lang}: ${message}`)}`
-    : `${file}:${line}: ${lang}: ${message}`;
+    : oneLine(`${file}:${line}: ${lang}: ${message}`);
 }
 
 const counts = (byLang) => {
@@ -171,7 +220,9 @@ async function main() {
   const skipped = new Map();
   let problems = 0;
   for (const block of await listBlocks(targets.length ? targets : DIRS)) {
-    const found = await checkBlock(block);
+    const found = await checkBlock(block).catch((e) => {
+      throw new Error(`${block.file}:${block.line}: ${block.lang}: ${e.message}`);
+    });
     const tally = found ? checked : skipped;
     tally.set(block.lang, (tally.get(block.lang) ?? 0) + 1);
     for (const p of found ?? []) {
@@ -188,7 +239,7 @@ async function main() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await main().catch((e) => {
-    console.error(`code check could not run: ${e.message}`);
+    console.error(oneLine(`code check could not run: ${e.message}`));
     process.exitCode = 2;
   });
 }
