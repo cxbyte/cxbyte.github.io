@@ -129,6 +129,14 @@ test('a failed test of a helper module fails the job: rerun alone, the helper wo
   assert.deepEqual([r.exit, r.reruns, r.warnings], [1, [], []], r.out);
 });
 
+test('a test file that another one imports: its failure there is not flaky', (t) => {
+  const r = run(t, {
+    'h.test.mjs': "test('h', () => { if (globalThis.bad) throw new Error('x'); });",
+    'a.test.mjs': "globalThis.bad = true; await import('./h.test.mjs');",
+  });
+  assert.deepEqual([r.exit, r.reruns, r.warnings], [1, [], []], r.out);
+});
+
 test('no files and no tests are errors, not green', (t) => {
   assert.equal(run(t, {}).exit, 2);
   assert.equal(run(t, { 'empty.test.mjs': '' }).exit, 2);

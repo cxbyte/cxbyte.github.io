@@ -138,7 +138,10 @@ function main(files) {
   const given = new Set(files.map((f) => path.resolve(f)));
   for (const [file, names] of failed) {
     if (crashed.has(file)) continue;
-    if (!given.has(file)) { // a test in a helper module: Node does not say which test file ran it, so nothing to rerun
+    // Rerun alone, a file proves nothing about a test that another file ran: one of a helper module, or of a test file
+    // that is also imported (then it has two results). Two tests of the same name can't be told apart either.
+    const results = (name) => first.results.filter((r) => r.kind === 'result' && r.file === file && r.test === name).length;
+    if (!given.has(file) || [...names].some((name) => results(name) > 1)) {
       broken = true;
       continue;
     }
