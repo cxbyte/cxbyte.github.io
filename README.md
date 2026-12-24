@@ -12,7 +12,7 @@ npm run check:links   # after a build: broken internal links fail; external ones
 npm run check:jsonld # after a build: every post has Article JSON-LD, home and About have Person
 npm run check:feeds  # after a build: rss.xml and feed.json carry the full text of every post
 npm run check:posts  # after a build: front matter, alt text, links, personal data, canonical link and OG image of every post
-npm run test:scripts  # tests of scripts/check-posts.mjs
+npm run test:scripts  # every scripts/*.test.mjs
 npm run check:llms    # after a build: dist/llms.txt lists every published post, and each post has its /blog/<slug>.md
 npm run check:case-studies  # after a build: structure, post rules and built page of every case study
 npm run build:preview  # the site with drafts (case-study template included) into dist-preview/, never deployed
@@ -83,6 +83,11 @@ only: no account data, private hostnames, tokens or employer details.
 Pull requests build the site, check its links (`scripts/check-links.mjs`) and run the `PR review` check (linked issue, no secrets). Every push to `master` builds and deploys it with GitHub Actions (`.github/workflows/deploy.yml`).
 In the repository settings, **Pages → Build and deployment → Source** must be set to **GitHub Actions**.
 The custom domain comes from `public/CNAME`.
+
+## Code examples in posts
+
+`node scripts/code-blocks.mjs [--json] [file|dir ...]` lists the fenced code blocks of every post and case study: file,
+line, language and, with `--json`, the text (#99, epic #98). It reads Markdown with satteri, the parser Astro uses.
 
 ## External links
 
