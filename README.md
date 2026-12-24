@@ -227,3 +227,10 @@ that does not answer 200 fails the run. To change a page, width or theme, edit t
   (master), `after/` (the PR) and `diff/`, where `diff/index.html` shows master, PR and diff side by side. Until #90
   adds a label for intended changes, a PR that changes the layout on purpose stays red here, and the review reads the
   diffs before merging.
+
+## Phone width check
+
+`npm run check:width` (after a build; also in CI on every PR, the job `browser`; #130) opens every page of `dist/` in
+Playwright's Chromium at 320 and 390 px and fails when a page is wider than the screen, that is, scrolls sideways. It
+names the page, its width and the innermost elements that stick out. Long code lines and tables scroll in their own box
+and are fine. The visual check above can't see this: it opens a few pages and only compares them with master.

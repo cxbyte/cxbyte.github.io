@@ -136,6 +136,22 @@ jobs:
             echo "[Download the screenshots](${URL}): \`before/\` (master), \`after/\` (this PR) and \`diff/\`; open \`diff/index.html\` to see master, PR and diff side by side."
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # The built site in a real browser, local only (#130): no page is wider than a phone screen.
+  browser:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run check:width
+
   deploy:
     if: github.event_name != 'pull_request'
     needs: build
