@@ -1,3 +1,4 @@
+# source: cxbyte/avatar .github/scripts/post-merge.py 4f3fa4dd2743c2f89922c88ade44d04a55c8dae3
 #!/usr/bin/env python3
 """Check main after a merge, and roll a broken merge back (cxbyte/avatar#135, #136). Rules: rules/post-merge.md.
 
@@ -12,12 +13,20 @@ carry the same file (their workflows cannot read the private avatar repo). Chang
   status <owner/repo> <PR>               reads that comment: prints pass | fail | pending.
   revert <owner/repo> <PR> --repo-dir D  for a Claude thread: guards, one re-run, then a revert branch and PR.
                 [--dry-run]
+  hub-probe                              one hub check, as `report` does it for KIND=hub; prints one line.
+                                         Exit 0 verified up, 1 down, 6 service token not accepted, 7 shallow only
+                                         (no token; Cloudflare answered).
 
 Exit codes: 0 pass / nothing to do / revert PR opened; 1 fail (report, status); 2 error; 3 pending (no result
 yet); 4 re-run started, run `status` again when it finished; 5 needs Andrey (article PR, a second revert in a
 row, or the failure is not caused by the merge).
-No secrets: the hub and the site are probed without a token; Cloudflare Access answering with a redirect or 4xx
-counts as "the hub answers", only no answer (000) and 5xx count as down.
+Hub check (avatar#202): with HUB_ACCESS_CLIENT_ID and HUB_ACCESS_CLIENT_SECRET in env (a Cloudflare Access service
+token, from GitHub Actions secrets), GET /version goes through the tunnel to the hub itself: 200 with a JSON `version`
+is "verified up", no answer or 5xx is "down", anything else (Access login redirect, 401/403, the hub's 404) is
+"token not accepted". Without the token the old shallow probe runs: Cloudflare Access answering with a redirect or
+4xx counts as "the hub answers" (only 000 and 5xx count as down), and the result says the tunnel was not verified.
+The token is sent only as request headers to HUB_URL; it is never printed, logged or put in a comment.
+The site is probed without a token.
 """
 import argparse
 import json
@@ -32,6 +41,7 @@ import urllib.error
 import urllib.request
 
 OK, FAIL, ERROR, PENDING, RERUN, NEEDS_ANDREY = 0, 1, 2, 3, 4, 5
+TOKEN_REJECTED, SHALLOW_ONLY = 6, 7  # hub-probe only
 COMMENT_MARK = re.compile(r"<!-- post-merge-check sha=([0-9a-f]{7,40}) result=(pass|fail|skipped) revert=(yes|no)"
                           r"(?: run=(\d+) attempt=(\d+))? -->")
 ISSUE_MARK = "<!-- post-merge-failure sha={sha} -->"
@@ -164,6 +174,72 @@ def hub_up(code):
     return code != 0 and code < 500
 
 
+HUB_VERSION_PATH = "version"
+HUB_BODY_LIMIT = 4096
+
+
+def http_get(url, headers, timeout=20):
+    """(status, body) of a GET without following redirects; (0, b"") when there is no answer.
+    Errors are swallowed whole, so no exception text (which could carry request details) is ever shown."""
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None
+    opener = urllib.request.build_opener(NoRedirect())
+    req = urllib.request.Request(url, headers={"User-Agent": "post-merge-check", **headers})
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            return r.status, r.read(HUB_BODY_LIMIT)
+    except urllib.error.HTTPError as e:
+        return e.code, b""
+    except Exception:
+        return 0, b""
+
+
+def hub_token(env):
+    """(client_id, client_secret) of the Access service token, or None when either is missing."""
+    cid, secret = (env.get("HUB_ACCESS_CLIENT_ID") or "").strip(), (env.get("HUB_ACCESS_CLIENT_SECRET") or "").strip()
+    return (cid, secret) if cid and secret else None
+
+
+def hub_deep(token, url=None, fetch=http_get):
+    """One call to /version through the tunnel with the service token. Returns (state, detail), state in
+    up | down | rejected. The detail holds only the status and the version string, never the token."""
+    base = (url or HUB).rstrip("/") + "/"
+    code, body = fetch(base + HUB_VERSION_PATH,
+                       {"CF-Access-Client-Id": token[0], "CF-Access-Client-Secret": token[1]})
+    if code == 0 or code >= 500:
+        return "down", f"HTTP {code or 'no answer'} on /version through the tunnel"
+    if code == 200:
+        try:
+            ver = json.loads(body.decode("utf-8", "replace")).get("version")
+        except (ValueError, AttributeError):
+            ver = None
+        if isinstance(ver, str) and ver:
+            return "up", f"hub {ver[:40]} answered /version through the tunnel"
+        return "rejected", "HTTP 200 on /version but no hub version in the answer (a Cloudflare page?)"
+    if code == 404:
+        return "rejected", ("HTTP 404 on /version: Access let the token through; the running hub has no /version yet "
+                           "(mcp-hub#55) or did not accept the token")
+    return "rejected", f"HTTP {code} on /version: Cloudflare Access did not accept the service token"
+
+
+def hub_check(env, tries=PROBE_TRIES, wait=PROBE_WAIT, status=http_status, fetch=http_get, sleep=time.sleep):
+    """(state, detail) with state up | down | rejected | shallow-up. Retries while the hub is down."""
+    token = hub_token(env)
+    if not token:
+        code = probe(HUB, hub_up, follow=False, tries=tries, wait=wait, status=status, sleep=sleep)
+        note = "tunnel not verified (no service token)"
+        return ("shallow-up" if hub_up(code) else "down"), f"HTTP {code or 'no answer'}; {note}"
+    state, detail = "down", ""
+    for i in range(tries):
+        state, detail = hub_deep(token, fetch=fetch)
+        if state != "down":
+            break
+        if i < tries - 1:
+            sleep(wait)
+    return state, detail
+
+
 def site_paths(changed, read=None):
     """Pages to check after a site merge: the main pages plus each changed page that should exist.
     read(path) returns the file's text in the merged tree, or None if the file is gone."""
@@ -200,7 +276,8 @@ def linked_priority(gh, repo, body):
     return "P2"
 
 
-def evaluate(kind, conclusion, repo, changed, read=None, status=http_status, sleep=time.sleep):
+def evaluate(kind, conclusion, repo, changed, read=None, status=http_status, sleep=time.sleep, env=None,
+             fetch=http_get):
     """List of (name, ok, detail). Each check also says whether a failure would be the merge's fault."""
     checks = []
     # Only a failed or timed-out run can be the merge's fault; cancelled, skipped or neutral runs are not.
@@ -214,11 +291,12 @@ def evaluate(kind, conclusion, repo, changed, read=None, status=http_status, sle
     else:
         checks.append(("CI on the merge commit", conclusion == "success", f"workflow: {conclusion}", blame))
     if kind == "hub":
-        code = probe(HUB, hub_up, follow=False, status=status, sleep=sleep)
-        # A merge does not deploy the hub: the laptop pulls and rebuilds it. So a down hub is reported,
-        # but it is not a reason to revert this merge.
-        checks.append(("hub answers (mcp.cxbyte.com)", hub_up(code),
-                       f"HTTP {code or 'no answer'}; the running build updates when the laptop pulls", False))
+        state, detail = hub_check(env or {}, status=status, fetch=fetch, sleep=sleep)
+        # A merge does not deploy the hub: the laptop pulls and rebuilds it. So a down hub (or a token that is
+        # not accepted) is reported, but it is not a reason to revert this merge.
+        name = "hub answers (mcp.cxbyte.com)" if state == "shallow-up" else "hub answers through the tunnel (mcp.cxbyte.com)"
+        checks.append((name, state in ("up", "shallow-up"),
+                       f"{detail}; the running build updates when the laptop pulls", False))
     return checks
 
 
@@ -254,7 +332,7 @@ def find_failure_issue(gh, repo, sha):
     return None
 
 
-def cmd_report(gh, repo, env, read=None, status=http_status, sleep=time.sleep, out=print):
+def cmd_report(gh, repo, env, read=None, status=http_status, sleep=time.sleep, out=print, fetch=http_get):
     sha, conclusion, kind = env["SHA"], env.get("CONCLUSION", ""), env.get("KIND", "ci")
     run_id, attempt, run_url = env.get("RUN_ID", "0"), env.get("RUN_ATTEMPT", "1"), env.get("RUN_URL", "")
     prs = [p for p in (gh.prs_for_commit(repo, sha) or []) if p.get("merged_at")]
@@ -278,7 +356,7 @@ def cmd_report(gh, repo, env, read=None, status=http_status, sleep=time.sleep, o
         out(f"skipped {sha[:7]}")
         return OK
     changed = gh.commit_files(repo, sha)
-    checks = evaluate(kind, conclusion, repo, changed, read, status, sleep)
+    checks = evaluate(kind, conclusion, repo, changed, read, status, sleep, env=env, fetch=fetch)
     body, ok, revert = comment_body(sha, pr["number"] if pr else "?", checks, run_url, run_id, attempt)
     if pr:
         existing, _ = find_comment(gh, repo, pr["number"], sha)
@@ -464,14 +542,24 @@ def cmd_revert(gh, repo, n, repo_dir, dry_run=False, git=git, out=print):
     return OK
 
 
+def cmd_hub_probe(env, out=print, **kw):
+    state, detail = hub_check(env, **kw)
+    out(f"{state}: {detail}")
+    return {"up": OK, "down": FAIL, "rejected": TOKEN_REJECTED, "shallow-up": SHALLOW_ONLY}[state]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["report", "status", "revert"])
-    ap.add_argument("repo")
+    ap.add_argument("cmd", choices=["report", "status", "revert", "hub-probe"])
+    ap.add_argument("repo", nargs="?")
     ap.add_argument("pr", nargs="?", type=int)
     ap.add_argument("--repo-dir", default=".")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd == "hub-probe":
+        return cmd_hub_probe(os.environ)
+    if not a.repo:
+        ap.error("repo required")
     gh = GH()
     try:
         if a.cmd == "report":
