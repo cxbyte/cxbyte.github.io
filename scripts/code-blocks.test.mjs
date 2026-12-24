@@ -47,6 +47,18 @@ test('indented code, inline code and a fence in an HTML comment are not blocks',
   assert.deepEqual(codeBlocks(src('- item', '', '      ```js', '      x')), []);
 });
 
+test('the skip comment marks the block right below it, and no other', () => {
+  const skipped = (...lines) => codeBlocks(src(...lines)).map((b) => b.skip === true);
+  const fence = ['```js', 'x', '```'];
+  const marker = '<!-- code-check: skip -->';
+  assert.deepEqual(skipped(marker, ...fence, '', ...fence), [true, false]);
+  assert.deepEqual(skipped('Text', '', '<!--code-check:skip-->', ...fence), [true]);
+  assert.deepEqual(skipped('1. Step', '', `   ${marker}`, '   ```js', '   x', '   ```'), [true]);
+  assert.deepEqual(skipped(marker, '', ...fence), [false], 'a blank line between');
+  assert.deepEqual(skipped('<!-- code-check: skip this -->', ...fence), [false]);
+  assert.deepEqual(skipped('````md', marker, '```js', '```', '````'), [false], 'a marker shown as an example');
+});
+
 test('empty, unclosed, CRLF and CR blocks', () => {
   assert.deepEqual(codeBlocks(src('```sh', '```')), [{ line: 1, lang: 'sh', text: '' }]);
   assert.deepEqual(codeBlocks(src('```sh', 'echo hi')), [{ line: 1, lang: 'sh', text: 'echo hi' }]);

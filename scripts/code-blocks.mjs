@@ -10,21 +10,26 @@ import { markdownToMdast } from 'satteri';
 
 export const DIRS = ['src/content/blog', 'src/content/case-studies'];
 
-// codeBlocks returns [{ line, lang, text }] for one Markdown source, in order. line is the line of the opening fence
+// On the line right before a fence, this comment takes the block out of the syntax check (#101).
+const SKIP = /<!--\s*code-check:\s*skip\s*-->\s*$/;
+
+// codeBlocks returns [{ line, lang, text }], with skip: true on a block marked with the comment above, for one Markdown source, in order. line is the line of the opening fence
 // (1-based), so line n of text is line + n of the file. lang is the first word of the info string in lower case,
 // '' when there is none (cut at any whitespace: an entity like &#10; in the info string is decoded). text has the container's indentation removed and no final newline.
 export function codeBlocks(src) {
   const lines = src.split(/\r\n|\r|\n/); // the parser's own line endings, or the line numbers drift
   const blocks = [];
-  const walk = (node) => {
+  const walk = (node, before) => {
     if (node.type === 'code') {
       const { line, column } = node.position.start;
       // Indented code has the same node type, but starts with its spaces, not with ``` or ~~~.
       if (/^(?:```|~~~)/.test(lines[line - 1].slice(column - 1))) {
-        blocks.push({ line, lang: (node.lang ?? '').trim().split(/\s/)[0].toLowerCase(), text: node.value.replace(/\r\n?/g, '\n') });
+        const block = { line, lang: (node.lang ?? '').trim().split(/\s/)[0].toLowerCase(), text: node.value.replace(/\r\n?/g, '\n') };
+        if (before?.type === 'html' && before.position.end.line === line - 1 && SKIP.test(before.value)) block.skip = true;
+        blocks.push(block);
       }
     }
-    for (const child of node.children ?? []) walk(child);
+    (node.children ?? []).forEach((child, i, all) => walk(child, all[i - 1]));
   };
   walk(markdownToMdast(src, { features: { frontmatter: true } }));
   return blocks;
@@ -62,7 +67,7 @@ async function main() {
   }
   for (const b of blocks) {
     const n = b.text ? b.text.split('\n').length : 0;
-    console.log(`${b.file}:${b.line}: ${b.lang || '(no language)'}, ${n} line(s)`);
+    console.log(`${b.file}:${b.line}: ${b.lang || '(no language)'}, ${n} line(s)${b.skip ? ', code-check: skip' : ''}`);
   }
   console.log(`${blocks.length} code block(s)`);
 }
