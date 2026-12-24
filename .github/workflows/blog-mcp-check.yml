@@ -1,7 +1,8 @@
 name: Blog MCP check
 
 # The blog MCP endpoint (worker/, #69) must answer tools/list with exactly its two read-only tools, and both must work.
-# - local: on a PR that touches it, the Worker of the PR on localhost with a fake site behind it. No network.
+# - local: on a PR that touches it, the Worker of the PR in workerd (the runtime Cloudflare runs) on localhost,
+#   with a fake site behind it.
 # - live: every day, https://blog-mcp.cxbyte.com/mcp. Three read-only requests; a failure turns the run red, and GitHub
 #   mails it. Until the first deploy (#67) the host does not exist, which is a notice. Once the manual deploy workflow
 #   has succeeded, a missing host is a failure too.
@@ -31,6 +32,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci --prefix worker
       - run: npm run check --prefix worker
 
   live:
@@ -52,7 +56,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUNS: repos/${{ github.repository }}/actions/workflows/deploy-worker.yml/runs?status=success&per_page=1
         run: |
-          deploys=$(gh api "$RUNS" --jq .total_count)
+          count() { gh api "$RUNS" --jq .total_count; }
+          deploys=$(count || { sleep 20; count; })
           flags=()
           if [ "$deploys" = 0 ]; then flags+=(--allow-no-host); fi
           node worker/check-endpoint.mjs https://blog-mcp.cxbyte.com/mcp "${flags[@]}"

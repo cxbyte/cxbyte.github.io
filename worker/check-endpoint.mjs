@@ -2,12 +2,13 @@
 // Check of the blog MCP endpoint (#69): tools/list must name exactly search_posts and get_post, and both must answer.
 // It only reads: three POSTs, no credentials; replies are never printed, only what is wrong with them.
 //
-//   node worker/check-endpoint.mjs                    the Worker of this checkout, over HTTP on localhost, with a fake
-//                                                     site behind it (no network); used on pull requests
+//   node worker/check-endpoint.mjs                    worker.mjs of this checkout in workerd, the runtime Cloudflare
+//                                                     runs, on localhost, with a fake site behind it; used on pull
+//                                                     requests. Needs `npm ci --prefix worker` (miniflare)
 //   node worker/check-endpoint.mjs https://host/mcp   the public endpoint, with the real site behind it
 //     --allow-no-host   a host name that does not exist is a notice, not a failure: nothing is deployed yet (#67)
-import { createServer } from 'node:http';
-import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { feed, markdown } from '../mcp/test/fixtures.mjs';
 
 const EXPECTED = ['get_post', 'search_posts'];
@@ -54,11 +55,12 @@ async function callTool(url, name, args, timeout) {
 
 // Resolves to a one-line summary, or throws with the first thing that is wrong.
 export async function checkEndpoint(url, { timeout = 15_000 } = {}) {
-  const { tools } = await rpc(url, 'tools/list', undefined, timeout);
+  const { tools, nextCursor } = await rpc(url, 'tools/list', undefined, timeout);
   const names = (Array.isArray(tools) ? tools : []).map((t) => String(t?.name).slice(0, 60)).sort();
   if (JSON.stringify(names) !== JSON.stringify(EXPECTED)) {
     throw new Error(`tools/list: expected exactly ${EXPECTED.join(', ')}; got ${names.join(', ') || 'none'}`);
   }
+  if (nextCursor) throw new Error('tools/list: there are more tools on a second page');
   const writable = tools.filter((t) => t.annotations?.readOnlyHint !== true).map((t) => t.name);
   if (writable.length) throw new Error(`tools/list: not marked read-only: ${writable.join(', ')}`);
 
@@ -73,27 +75,6 @@ export async function checkEndpoint(url, { timeout = 15_000 } = {}) {
   return `exactly ${EXPECTED.length} read-only tools, and both answer`;
 }
 
-// Serves a Worker's fetch(request) over HTTP on a free localhost port.
-export async function serve(fetchHandler) {
-  const server = createServer(async (req, res) => {
-    try {
-      const chunks = [];
-      for await (const c of req) chunks.push(c);
-      const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks);
-      const answer = await fetchHandler(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers, body }));
-      res.writeHead(answer.status, Object.fromEntries(answer.headers));
-      res.end(Buffer.from(await answer.arrayBuffer()));
-    } catch {
-      res.writeHead(500).end();
-    }
-  });
-  await new Promise((ok, no) => server.once('error', no).listen(0, '127.0.0.1', ok));
-  return {
-    url: `http://127.0.0.1:${server.address().port}/mcp`,
-    close: () => new Promise((ok) => { server.close(ok); server.closeAllConnections(); }),
-  };
-}
-
 // The site the local Worker reads: the fixtures of the mcp tests, and 404 for the rest.
 export async function fakeSite(url) {
   const { pathname } = new URL(url);
@@ -102,16 +83,24 @@ export async function fakeSite(url) {
   return md ? new Response(md) : new Response('not found', { status: 404 });
 }
 
-// The module's default export is what Cloudflare runs. It takes globalThis.fetch when it is loaded, so the fake site
-// is in place for the import only; the check itself uses the real fetch.
+// Starts the entry module as wrangler.toml describes it. Every request the Worker makes goes to the fake site.
 async function localWorker() {
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = fakeSite;
-  try {
-    return (await import('./worker.mjs')).default;
-  } finally {
-    globalThis.fetch = realFetch;
-  }
+  const { convertV4MiniflareOptions, Miniflare, Response: Reply } = await import('miniflare');
+  const file = (name) => fileURLToPath(new URL(name, import.meta.url));
+  const toml = readFileSync(file('wrangler.toml'), 'utf8');
+  const setting = (key) => toml.match(new RegExp(`^${key} = "([^"]+)"$`, 'm'))[1];
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    host: '127.0.0.1',
+    port: 0,
+    modulesRoot: file('..'),
+    modules: [setting('main'), 'handler.mjs', '../mcp/blog.mjs'].map((name) => ({ type: 'ESModule', path: file(name) })),
+    compatibilityDate: setting('compatibility_date'),
+    outboundService: async (request) => {
+      const answer = await fakeSite(request.url);
+      return new Reply(await answer.text(), { status: answer.status });
+    },
+  }));
+  return { url: new URL('/mcp', await mf.ready).href, close: () => mf.dispose() };
 }
 
 // Exit code. The public endpoint gets three tries, so one lost connection is not an alarm.
@@ -122,8 +111,7 @@ export async function main(argv, { pause = 10_000, log = console.log } = {}) {
     log('usage: check-endpoint.mjs [https://host/mcp] [--allow-no-host]');
     return 2;
   }
-  let local;
-  if (!target) local = await serve((await localWorker()).fetch);
+  const local = target ? undefined : await localWorker();
   const where = target ?? 'local Worker';
   try {
     for (let left = target ? 2 : 0; ; left--) {

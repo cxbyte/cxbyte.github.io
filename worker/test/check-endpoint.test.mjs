@@ -1,14 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { checkEndpoint, fakeSite, main, serve } from '../check-endpoint.mjs';
-import { createHandler, TOOLS } from '../worker.mjs';
+import { createServer } from 'node:http';
+import { checkEndpoint, fakeSite, main } from '../check-endpoint.mjs';
+import { createHandler, TOOLS } from '../handler.mjs';
 
-const script = fileURLToPath(new URL('../check-endpoint.mjs', import.meta.url));
-const run = (...args) =>
-  new Promise((ok) => execFile(process.execPath, [script, ...args], (e, stdout) => ok({ code: e?.code ?? 0, stdout })));
+// Serves a fetch-style handler over HTTP on a free localhost port, in Node.
+async function serve(handler) {
+  const server = createServer(async (req, res) => {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const answer = await handler(new Request(`http://localhost${req.url}`, { method: req.method, headers: req.headers, body: Buffer.concat(chunks) }));
+    res.writeHead(answer.status, Object.fromEntries(answer.headers));
+    res.end(await answer.text());
+  });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  return {
+    url: `http://127.0.0.1:${server.address().port}/mcp`,
+    close: () => new Promise((ok) => { server.close(ok); server.closeAllConnections(); }),
+  };
+}
 
 // Runs the check against a Worker whose answer to one method (or tool) is replaced.
 async function check(change = {}) {
@@ -32,8 +43,9 @@ test('a healthy endpoint passes over HTTP', async () => {
   assert.match(await check(), /exactly 2 read-only tools, and both answer/);
 });
 
-test('a third tool, a missing tool or a tool that may write fails', async () => {
+test('a third tool, a second page, a missing tool or a tool that may write fails', async () => {
   await assert.rejects(check(list([...TOOLS, { name: 'delete_post' }])), /expected exactly get_post, search_posts; got delete_post, get_post, search_posts/);
+  await assert.rejects(check({ 'tools/list': { result: { tools: TOOLS, nextCursor: 'p2' } } }), /second page/);
   await assert.rejects(check(list(TOOLS.slice(1))), /expected exactly/);
   await assert.rejects(check(list([])), /got none/);
   await assert.rejects(check(list(TOOLS.map((t) => ({ ...t, annotations: {} })))), /not marked read-only/);
@@ -55,11 +67,8 @@ test('a tool that fails or finds nothing fails', async () => {
   await assert.rejects(check({ get_post: text({ slug: 'private-mcp-hub', markdown: '' }) }), /no Markdown/);
 });
 
-test('the command checks the Worker of this checkout and refuses unknown options', async () => {
-  const local = await run();
-  assert.equal(local.code, 0, local.stdout);
-  assert.match(local.stdout, /local Worker: exactly 2/);
-  assert.equal((await run('--nope')).code, 2);
+test('the command refuses unknown options', async () => {
+  assert.equal(await main(['--nope'], { log: () => {} }), 2);
 });
 
 test('a missing host is a failure after three tries, a notice with --allow-no-host; other failures always fail', async (t) => {
