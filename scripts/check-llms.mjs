@@ -54,6 +54,20 @@ for (const name of await readdir(dir)) {
     errors.push(`blog/${slug}/index.html was not built`);
   }
 }
+
+// The tool list of mcp-hub: listed, and its Markdown names every tool of the data file.
+for (const p of ['/projects/mcp-hub/tools/', '/projects/mcp-hub/tools.md']) {
+  if (!text.includes(`](${origin}${p})`)) errors.push(`${p} is not listed`);
+}
+const hub = JSON.parse(await readFile(path.resolve('src/data/mcp-hub-tools.json'), 'utf8'));
+for (const [file, mark] of [['tools.md', '`'], ['tools/index.html', '']]) {
+  const built = await readFile(path.join(dist, 'projects', 'mcp-hub', file), 'utf8').catch(() => null);
+  if (built === null) errors.push(`projects/mcp-hub/${file} was not built`);
+  else {
+    if (!built.includes(hub.version)) errors.push(`projects/mcp-hub/${file} does not name the release ${hub.version}`);
+    for (const t of hub.services.flatMap((s) => s.tools)) if (!built.includes(`${mark}${t.name}${mark}`)) errors.push(`projects/mcp-hub/${file} misses the tool ${t.name}`);
+  }
+}
 if (published === 0) errors.push('no published posts found: the check cannot prove anything');
 
 if (errors.length) {

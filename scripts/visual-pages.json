@@ -17,6 +17,10 @@
       "path": "/projects/"
     },
     {
+      "name": "hub-tools",
+      "path": "/projects/mcp-hub/tools/"
+    },
+    {
       "name": "about",
       "path": "/about/"
     }

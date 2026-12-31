@@ -18,7 +18,7 @@ One small Go server runs on my MacBook and exposes these sources over MCP (Model
 
 - **Reachable without open ports.** Cloudflare Tunnel gives the hub a stable name on my own domain, with no inbound ports on the router.
 - **Sign-in through Cloudflare Access.** Claude registers itself as an OAuth client, the policy lets in only me, and the hub verifies the Access signature on every request. Anything without a valid signature gets `404`.
-- **Read-only by design.** The code has no send, delete or mark-as-read. If the model makes a mistake or meets a harmful instruction inside a message, the worst case is that it reads something.
+- **Personal data is read-only.** The tools for messages and notes have no send, delete or mark-as-read. Publishing is separate: a few tools keep drafts for DEV Community or publish a LinkedIn post, and each shows a preview first and acts only on a second call that confirms exactly that text.
 - **Secrets stay on the Mac.** Passwords in the Keychain, session files with tight permissions, nothing in the repository.
 - **Verification codes hidden.** Messages that look like login codes are masked, and only a server setting, not a tool parameter, can reveal them.
 

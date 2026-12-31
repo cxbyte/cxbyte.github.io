@@ -1,0 +1,452 @@
+{
+  "version": "v0.3.0",
+  "services": [
+    {
+      "title": "Telegram",
+      "tools": [
+        {
+          "name": "list_chats",
+          "text": "Shows the recent chats with their unread counts.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "account",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "brief",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "cursor",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "unread_only",
+              "type": "boolean",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "read_chat",
+          "text": "Reads the latest messages of one chat, with recognised login codes hidden.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "chat",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "account",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "before_id",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "brief",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "cursor",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "message_id",
+              "type": "integer",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "search_messages",
+          "text": "Finds messages by text in one chat or in all of them.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "query",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "account",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "brief",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "chat",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "cursor",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "unread_digest",
+          "text": "Shows how much is unread in a few chosen chats, with the last message of each.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "account",
+              "type": "string or null",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Apple Notes",
+      "tools": [
+        {
+          "name": "list_folders",
+          "text": "Shows the folders and how many notes each one holds.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "cursor",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "list_notes",
+          "text": "Shows the notes of a folder, the latest first.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "folder",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "brief",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "cursor",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "read_note",
+          "text": "Opens one note as plain text.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "id",
+              "type": "string",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "search_notes",
+          "text": "Finds notes by a word in the title or the text.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "query",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "brief",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "cursor",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "folder",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "DEV Community",
+      "tools": [
+        {
+          "name": "create_draft",
+          "text": "Shows a preview first and saves the article as a draft only when exactly that article is confirmed; it never publishes.",
+          "read_only": false,
+          "arguments": [
+            {
+              "name": "body_markdown",
+              "type": "string or null",
+              "required": true
+            },
+            {
+              "name": "title",
+              "type": "string or null",
+              "required": true
+            },
+            {
+              "name": "canonical_url",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "confirm_id",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "cover_image",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "description",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "series",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "tags",
+              "type": "string or null",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "list_articles",
+          "text": "Shows the author's own articles and drafts.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "account",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "update_draft",
+          "text": "Shows a preview first and changes a draft only when it is confirmed; published articles stay as they are.",
+          "read_only": false,
+          "arguments": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "body_markdown",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "canonical_url",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "confirm_id",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "cover_image",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "description",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "series",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "tags",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "title",
+              "type": "string or null",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "LinkedIn",
+      "tools": [
+        {
+          "name": "list_drafts",
+          "text": "Shows the posts that were prepared or published through the hub.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "limit",
+              "type": "integer",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "prepare_post",
+          "text": "Keeps the text of a post on the author's own computer and sends nothing.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "text",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "description",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "title",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "url",
+              "type": "string or null",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "publish_post",
+          "text": "Shows a preview first and publishes a prepared post only when it is confirmed, once.",
+          "read_only": false,
+          "arguments": [
+            {
+              "name": "draft_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "confirm_id",
+              "type": "string or null",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "YouTube",
+      "tools": [
+        {
+          "name": "get_video",
+          "text": "Shows the state and the length of one video.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "account",
+              "type": "string or null",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "list_uploads",
+          "text": "Shows the channel's latest uploads and whether each one is ready.",
+          "read_only": true,
+          "arguments": [
+            {
+              "name": "account",
+              "type": "string or null",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "since",
+              "type": "string or null",
+              "required": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

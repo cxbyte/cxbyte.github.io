@@ -1,0 +1,47 @@
+---
+// The tools of mcp-hub, grouped by service, from the public file of a hub release. No JavaScript.
+import Base from '../../../layouts/Base.astro';
+import doc from '../../../data/mcp-hub-tools.json';
+import { TOOLS_MD_PATH, access, anchor, argumentText, summary } from '../../../lib/hub-tools.mjs';
+---
+
+<Base
+  title="Tools of mcp-hub"
+  description={`What Claude can do through mcp-hub, a personal MCP hub in Go: ${doc.services.map((s) => s.title).join(', ')}.`}
+  markdown={TOOLS_MD_PATH}
+>
+  <article class="prose">
+    <p class="muted"><a href="/projects/mcp-hub/">← mcp-hub</a></p>
+    <h1>Tools of mcp-hub</h1>
+    <p>What an assistant can call through the hub. Messages and notes are only read. The tools that save a draft or publish a post show a preview first and act only on a second call that confirms exactly that text.</p>
+    <p class="muted">{summary(doc)} <a href={TOOLS_MD_PATH}>Markdown</a></p>
+    <ul class="tags">{doc.services.map((s) => <li><a href={`#${anchor(s.title)}`}>{s.title}</a></li>)}</ul>
+    {doc.services.map((service) => (
+      <section>
+        <h2 id={anchor(service.title)}>{service.title}</h2>
+        {service.tools.map((tool) => (
+          <div class="tool">
+            <h3><code>{tool.name}</code> <span class={tool.read_only ? 'access' : 'access writes'}>{access(tool)}</span></h3>
+            <p>{tool.text}</p>
+            {tool.arguments.length > 0 && (
+              <details>
+                <summary>Arguments ({tool.arguments.length})</summary>
+                <ul>{tool.arguments.map((arg) => <li><code>{arg.name}</code> <span class="muted">{argumentText(arg)}</span></li>)}</ul>
+              </details>
+            )}
+          </div>
+        ))}
+      </section>
+    ))}
+  </article>
+</Base>
+
+<style>
+  .tool { padding: 0.9rem 0; border-top: 1px solid var(--border); }
+  .tool p { margin: 0.35rem 0; }
+  .access { font: 0.75rem var(--mono); color: var(--muted); margin-left: 0.4rem; }
+  .writes { color: var(--accent); }
+  details { font-size: 0.92rem; }
+  summary { cursor: pointer; color: var(--muted); padding: 0.35rem 0; }
+  details ul { margin: 0.25rem 0 0; padding-left: 1.2rem; }
+</style>
