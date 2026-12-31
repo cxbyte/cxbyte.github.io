@@ -13,7 +13,7 @@ export const countTools = (doc) => doc.services.reduce((n, s) => n + s.tools.len
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-export const summary = (doc) => `${plural(countTools(doc), 'tool')} in ${plural(doc.services.length, 'service')}, as of release ${doc.version}.`;
+export const summary = (doc) => `${plural(countTools(doc), 'tool')} in ${plural(doc.services.length, 'service')} shown here, from release ${doc.version}.`;
 
 export const argumentText = (arg) => `${arg.type}${arg.required ? '' : ', optional'}`;
 

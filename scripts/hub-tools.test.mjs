@@ -15,13 +15,13 @@ test('the Markdown has every service, tool and argument', () => {
   const md = toolsMarkdown(doc, 'https://cxbyte.com/projects/mcp-hub/tools/');
   assert.match(md, /^# Tools of mcp-hub\n/);
   assert.match(md, /Release: v1\.2\.3 /);
-  assert.match(md, /2 tools in 2 services, as of release v1\.2\.3\./);
+  assert.match(md, /2 tools in 2 services shown here, from release v1\.2\.3\./);
   assert.match(md, /## Apple Notes\n\n- `find` \(read-only\): Finds a note\.\n {2}- `word`: string\n {2}- `limit`: integer, optional\n/);
   assert.match(md, /## DEV Community\n\n- `draft` \(can write\): Keeps a draft\.\n/);
 });
 
 test('one tool and one service are not plural', () => {
-  assert.equal(summary({ version: 'v1', services: [doc.services[0]] }), '1 tool in 1 service, as of release v1.');
+  assert.equal(summary({ version: 'v1', services: [doc.services[0]] }), '1 tool in 1 service shown here, from release v1.');
 });
 
 test('anchors are plain and argument texts say what is optional', () => {

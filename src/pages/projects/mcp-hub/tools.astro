@@ -13,7 +13,7 @@ import { TOOLS_MD_PATH, access, anchor, argumentText, summary } from '../../../l
   <article class="prose">
     <p class="muted"><a href="/projects/mcp-hub/">← mcp-hub</a></p>
     <h1>Tools of mcp-hub</h1>
-    <p>What an assistant can call through the hub. Messages and notes are only read. The tools that save a draft or publish a post show a preview first and act only on a second call that confirms exactly that text.</p>
+    <p>What an assistant can call through the hub. Messages and notes are only read. The tools that send a draft or a post to another service show a preview first and act only on a second call that confirms exactly that text. "Read-only" means that nothing changes outside the hub; text kept on my own computer counts as read-only.</p>
     <p class="muted">{summary(doc)} <a href={TOOLS_MD_PATH}>Markdown</a></p>
     <ul class="tags">{doc.services.map((s) => <li><a href={`#${anchor(s.title)}`}>{s.title}</a></li>)}</ul>
     {doc.services.map((service) => (
@@ -25,7 +25,7 @@ import { TOOLS_MD_PATH, access, anchor, argumentText, summary } from '../../../l
             <p>{tool.text}</p>
             {tool.arguments.length > 0 && (
               <details>
-                <summary>Arguments ({tool.arguments.length})</summary>
+                <summary>Arguments<span class="visually-hidden"> of {tool.name}</span> ({tool.arguments.length})</summary>
                 <ul>{tool.arguments.map((arg) => <li><code>{arg.name}</code> <span class="muted">{argumentText(arg)}</span></li>)}</ul>
               </details>
             )}

@@ -16,7 +16,7 @@ export const FEATURED: Project[] = [
     page: '/projects/mcp-hub/',
     tagline: 'A personal MCP hub in Go',
     description:
-      'One connector that gives AI assistants read-only access to personal data sources such as messengers and notes. It runs behind Cloudflare Tunnel and Cloudflare Access with OAuth, and keeps secrets in the system keychain. The few tools that save drafts or publish a post show a preview first and wait for a confirmation.',
+      'One connector that gives AI assistants read-only access to personal data sources such as messengers and notes. It runs behind Cloudflare Tunnel and Cloudflare Access with OAuth, and keeps secrets in the system keychain. The few tools that send a draft or a post to another service show a preview first and wait for a confirmation.',
     tags: ['Go', 'MCP', 'Cloudflare Access', 'OAuth'],
     status: 'Active',
     post: '/blog/private-mcp-hub/',

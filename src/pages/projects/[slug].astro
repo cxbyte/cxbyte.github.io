@@ -21,7 +21,7 @@ const caseStudy = await caseStudyOf(project.id);
     <h1>{title}</h1>
     <p class="lead">{tagline} <span class={`status status-${status.toLowerCase()}`}>{status}</span></p>
     {caseStudy && <p class="muted">The full story, with a diagram: <a href={caseStudyPath(caseStudy.id)}>{caseStudy.data.title}</a>.</p>}
-    {project.id === 'mcp-hub' && <p class="muted">What it can do: <a href={TOOLS_PATH}>all tools, by service</a>.</p>}
+    {project.id === 'mcp-hub' && <p class="muted">What it can do: <a href={TOOLS_PATH}>tools, by service</a>.</p>}
     <Content />
     {stack.length > 0 && (
       <>
