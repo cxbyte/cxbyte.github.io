@@ -7,9 +7,9 @@ import { compareExact, galleryHtml, shotList, validateConfig } from './check-vis
 
 const config = JSON.parse(await readFile(new URL('./visual-pages.json', import.meta.url), 'utf8'));
 
-test('the committed page list is valid and covers the pages of #87', () => {
+test('the committed page list is valid and covers the pages of #87 and the tools of mcp-hub', () => {
   assert.deepEqual(validateConfig(config), []);
-  assert.deepEqual(config.pages.map((p) => p.path).filter((p) => !p.startsWith('/blog/') || p === '/blog/'), ['/', '/blog/', '/projects/', '/about/']);
+  assert.deepEqual(config.pages.map((p) => p.path).filter((p) => !p.startsWith('/blog/') || p === '/blog/'), ['/', '/blog/', '/projects/', '/projects/mcp-hub/tools/', '/about/']);
   assert.equal(config.pages.filter((p) => /^\/blog\/[^/]+\/$/.test(p.path)).length, 1, 'one fixed post');
   assert.deepEqual(config.viewports.map((v) => v.width), [390, 1280]);
   assert.deepEqual(config.colorSchemes, ['light', 'dark']);

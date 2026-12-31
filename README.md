@@ -36,6 +36,9 @@ No server, no cookies, no browser storage, no external service. The search box o
 
 `/llms.txt`, `/feed.json` (full text), `/rss.xml` and `/blog/<slug>.md` are machine-readable. A read-only MCP server for the blog lives in [`mcp/`](mcp/README.md).
 
+`/projects/mcp-hub/tools/` lists the tools of mcp-hub from `src/data/mcp-hub-tools.json`, the public file of a hub release
+(`tools-public-<version>.json`), copied as it is and never edited here.
+
 ## Where things live
 
 | What | File |
@@ -218,7 +221,7 @@ Both run on every pull request, on every push to `master` and weekly on Mondays 
 ## Visual check
 
 `npm run check:visual` (after a build; #87, epic #86) serves `dist/` locally and takes full-page screenshots with
-Playwright's Chromium: the pages in `scripts/visual-pages.json` (home, blog list, one fixed post, projects, About), each in
+Playwright's Chromium: the pages in `scripts/visual-pages.json` (home, blog list, one fixed post, projects, the tools of mcp-hub, About), each in
 light and dark (`prefers-color-scheme`) at 390 px (phone) and 1280 px (desktop), animations and the caret off, one CSS
 pixel per pixel. Every request that is not to the local server is blocked, so a run is offline. The PNGs go to
 `.visual/screenshots/` (not committed) as `<page>-<viewport>-<theme>.png`, with an `index.html` to browse them; a page
