@@ -1,0 +1,23 @@
+# Deliberate mentions for .github/scripts/docs-drift.py (cxbyte/avatar#178): what the docs name on purpose although it is
+# not a file of this repo. One glob per line; "<doc glob>: <glob>" limits it to matching docs.
+
+# No environment variables of its own.
+env-prefix
+
+# Build output and local results, not committed (.gitignore).
+README.md: dist/
+README.md: dist-preview/
+README.md: llms.txt
+README.md: .cache/external-links.json
+README.md: .visual/*
+
+# Files and folders inside the results of the visual check.
+README.md: before/
+README.md: after/
+README.md: diff/
+README.md: index.html
+README.md: diff/index.html
+
+# Files of other repos that a suggested article is about.
+docs/editorial-queue.md: CLAUDE.md
+docs/editorial-queue.md: AGENTS.md
