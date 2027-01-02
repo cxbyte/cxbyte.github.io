@@ -173,6 +173,14 @@ subset) lacks, such as Cyrillic or CJK.
   (same `@id`, `name` and `url`). A `publisher`, if added, needs a `@type` and a `name` and must be the same on every post.
 - The home page and About carry no Article.
 
+## Docs check
+
+The first step of the build job, `python3 .github/scripts/docs-drift.py .` (cxbyte/avatar#178), fails when this README or a
+file in `docs/` names a file, folder or script that the repo doesn't have, so a rename updates the docs in the same PR.
+It prints `<doc>:<line>: <kind> <value>: <reason>` for each. A name that is meant to have no file here, such as build
+output, goes into `.docs-drift-ignore`. It doesn't read posts or other pages of the site. The script is a copy of the one in
+cxbyte/avatar: change it there first.
+
 ## Flaky tests
 
 CI runs the Node tests (`scripts/`, `mcp/`, `worker/`) through `scripts/node-test-rerun.mjs` (#112): a test file that
